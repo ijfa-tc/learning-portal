@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#ffffff">
+<title>食品製造 特定技能 試験対策｜IJFA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:light;
+  --paper:#f5f7f4; --bg:#ffffff; --ink:#1c2125; --muted:#5b646c; --rule:#d5dad6; --soft:#eceeec;
+  --accent:#2d5a3d; --ok:#2e7a4e; --ng:#b3261e; --ok-soft:#e3f1e8; --ng-soft:#f8e2e0; --warn:#8a5a00; --warn-soft:#fbf0dc;
+  --gl:#1d5fa8; --gl-soft:#e8f1fb;
+  --f-ui:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",system-ui,sans-serif;
+}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.6;padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 120px max(16px,env(safe-area-inset-right,0px))}
+header.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding-top:env(safe-area-inset-top,0px)}
+header.bar .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.ttl{font-weight:700;font-size:14px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl rt{display:none}
+.prog{height:4px;background:var(--rule)}.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+h1{font-size:23px;margin:22px 0 6px;line-height:1.9;text-wrap:balance}
+h2{font-size:17px;margin:26px 0 8px;line-height:1.9}
+ruby{ruby-position:over}rt{font-size:.52em;font-weight:400}
+.lead{color:var(--muted);margin:0 0 14px;font-size:14px}
+.idt{display:block;font-size:12px;line-height:1.5;color:var(--muted);font-weight:400}
+button .idt{color:inherit;opacity:.85;font-size:11px}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:14px 16px;display:grid;gap:8px;margin-bottom:10px}
+.card h3{margin:0;font-size:16px;line-height:1.8}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;font-weight:700;line-height:1.4}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,.opt:focus-visible,a:focus-visible,.urow:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.btnrow{display:grid;gap:8px}
+.field{display:grid;gap:4px;font-size:12.5px;color:var(--muted)}
+.field input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--rule);border-radius:6px;background:var(--paper);color:var(--ink);width:100%}
+.back{display:inline-block;margin:14px 0 0;color:var(--accent);font-size:14px;text-decoration:none;font-weight:700;background:none;border:0;padding:0;text-align:left}
+.foot{font-size:12px;color:var(--muted);margin-top:24px;line-height:1.7}
+.tap{background:var(--gl-soft);border:1px solid #b9d3ef;border-radius:8px;padding:8px 12px;font-size:13.5px;line-height:1.7;margin:8px 0 12px}
+.tap .idt{color:var(--gl)}
+/* 一覧 */
+.urow{display:grid;grid-template-columns:2.6em 1fr auto;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;margin-bottom:8px;color:var(--ink);width:100%;text-align:left}
+.urow .no{font-weight:700;font-size:16px;text-align:center;border:1.5px solid var(--accent);color:var(--accent);border-radius:8px;line-height:2}
+.urow.done .no{background:var(--accent);color:#fff}
+.urow .g{font-size:14px;line-height:1.9;min-width:0}
+.urow .g .idt{font-size:11.5px;line-height:1.4}
+.urow .st{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.urow .st b{font-size:15px;color:var(--ink)}
+.dots{display:inline-flex;gap:3px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--accent)}.dots i.on{background:var(--accent)}
+.sec{display:flex;align-items:baseline;gap:8px;margin:26px 0 8px}.sec b{font-size:17px}.sec span{font-size:12px;color:var(--muted)}
+/* ステップ */
+.step{display:grid;grid-template-columns:2.4em 1fr auto;gap:10px;align-items:center}
+.step .sn{width:2.2em;height:2.2em;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font-weight:700;color:var(--accent)}
+.step.on .sn{background:var(--accent);color:#fff}
+.step h3 .idt{font-size:11.5px}
+/* ことば */
+.wcard{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.wcard .w{font-size:22px;font-weight:700;line-height:2}
+.wcard .wi{font-size:15px;color:var(--gl);font-weight:700;margin:-2px 0 6px}
+.wcard .we{font-size:15px;line-height:2.1}
+.pcard{background:var(--bg);border:1px solid var(--rule);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin-bottom:10px;font-size:16px;line-height:2.2}
+.star{display:inline-block;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-soft);border-radius:99px;padding:0 8px;margin-right:6px;line-height:1.8;vertical-align:middle}
+/* 対訳 */
+.jt{position:relative;border-bottom:2px dotted #6aa0d8;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.jt .gl{display:none;position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.4;color:#fff;background:var(--gl);border-radius:6px;padding:4px 9px;z-index:20;box-shadow:0 2px 6px rgba(0,0,0,.25);font-weight:400;text-indent:0}
+.jt .gl::after{content:"";position:absolute;top:100%;left:50%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--gl)}
+.jt.on{background:var(--gl-soft)}.jt.on .gl{display:block}
+.all .jt .gl{display:inline;position:static;transform:none!important;background:var(--gl-soft);color:var(--gl);box-shadow:none;padding:0 4px;margin-left:2px;font-size:12px;white-space:normal}
+.all .jt .gl::after{display:none}
+.tg{font-size:12px;border:1px solid var(--gl);color:var(--gl);background:#fff;border-radius:12px;padding:0 10px;margin-left:6px;line-height:1.8;vertical-align:middle}
+.exb{background:var(--soft);border-radius:8px;padding:10px 14px;font-size:15px;line-height:2.2}
+.exb .exi{font-size:13px;color:var(--gl);line-height:1.6;margin-top:4px}
+.exb .ulink{font-size:13px;color:var(--accent);font-weight:700;background:none;border:0;padding:0;margin-top:6px;text-decoration:underline}
+/* 問題 */
+.paper{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:16px;margin-top:16px}
+.stem{font-size:18px;line-height:2.2;margin:2px 0 12px;line-break:strict;overflow-wrap:break-word}
+.stem em,.cq em{font-style:normal;color:#c0161b;font-weight:700}
+.qn{font-weight:700;display:inline-block;min-width:1.8em;border:1.5px solid var(--ink);text-align:center;margin-right:8px;font-size:13px;line-height:1.5;vertical-align:middle}
+.qpic{display:block;width:100%;max-width:560px;margin:4px auto 12px;border:1px solid var(--rule);border-radius:6px}
+.opts{display:grid;gap:8px}
+.opt{display:block;text-align:left;background:var(--bg);border:1.5px solid var(--rule);border-radius:8px;padding:8px 14px;font-size:17px;line-height:2;min-height:52px;width:100%}
+.opt[aria-checked="true"]{border-color:var(--ink);background:var(--soft)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--ng);background:var(--ng-soft)}
+.opt .mk{font-weight:700;margin-left:6px}
+.opt.right .mk{color:var(--ok)}.opt.wrong .mk{color:var(--ng)}
+.fb{font-weight:700;font-size:18px;margin:12px 0 6px}
+.fb.ok{color:var(--ok)}.fb.ng{color:var(--ng)}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--rule);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:6}
+.nav .in{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.nav .mid{flex:1;text-align:center;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.confirm{border:1.5px solid var(--ink);background:var(--soft);border-radius:8px;padding:12px;display:grid;gap:10px;margin-top:14px}
+.confirm p{margin:0;font-size:14px}
+.confirm .row{display:flex;gap:8px;justify-content:flex-end}
+/* 結果 */
+.score{font-size:44px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.score small{font-size:16px;color:var(--muted);font-weight:400}
+.verdict{font-size:24px;font-weight:700;text-align:center;padding:8px;border-radius:8px;line-height:1.3}
+.verdict small{display:block;font-size:12px;font-weight:400}
+.verdict.pass{background:var(--ok-soft);color:var(--ok)}
+.verdict.fail{background:var(--ng-soft);color:var(--ng)}
+.bars{display:grid;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
+.bars>div{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 5.8em;gap:8px;align-items:center}
+.bars i{height:8px;background:var(--rule);border-radius:99px;overflow:hidden;display:block}
+.bars i b{display:block;height:100%;background:var(--accent)}
+.bars>div>span:last-child{text-align:right}
+.rv{border:1px solid var(--rule);border-radius:8px;background:var(--bg);padding:12px 14px;display:grid;gap:8px;margin-bottom:10px}
+.rv .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.rv .stem{font-size:16px;margin:0}
+.rv .opt{font-size:15px;min-height:0;padding:4px 10px;cursor:default}
+.rv .qpic{max-width:420px;margin:0}
+.pill{font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.ng{background:var(--ng-soft);color:var(--ng)}
+.ltabs{display:flex;gap:6px;flex-wrap:wrap}
+.ltabs button{border:1px solid var(--rule);background:transparent;color:var(--muted);border-radius:99px;padding:2px 12px;font-size:12.5px}
+.ltabs button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pv{display:grid;gap:8px}
+.pv img{width:100%;border:1px solid var(--rule);border-radius:6px}
+details.more summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.rtab{width:100%;border-collapse:collapse;font-size:15px;background:var(--bg)}
+.rtab td{border:1px solid var(--rule);padding:6px 10px;line-height:2}
+.rtab td:last-child{color:var(--gl);font-size:13.5px;line-height:1.5}
+.calcbtn{border:1px solid var(--ink);background:#fff;border-radius:6px;padding:4px 12px;font-size:13px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#8a1c1c;color:#fff;border-radius:8px;padding:10px 16px;z-index:60;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+
+/* ===== 模試（CBT風） ===== */
+body.cbt{overflow:hidden;background:#fff}
+body.cbt header.bar,body.cbt #app,body.cbt #nav{display:none!important}
+#cbt{position:fixed;inset:0;display:flex;flex-direction:column;background:#fff;z-index:30}
+.cb-top{background:#1e1e1e;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px;font-size:14px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.cb-top .l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-top .tm{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.cb-top .tm.low{color:#ffb3a8}
+.cb-end{background:#f6c89a;color:#1e1e1e;border:0;border-radius:4px;padding:6px 16px;font-weight:700}
+.cb-sub{background:#3f7d3a;color:#fff;font-size:12.5px;padding:3px 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cb-body{flex:1;display:flex;min-height:0}
+.cb-list{width:72px;background:#f0f0f0;border-right:1px solid #ccc;overflow-y:auto;padding:6px 4px;display:flex;flex-direction:column;gap:4px}
+.cb-list .h{font-size:10px;color:#555;text-align:center;margin-top:4px}
+.cb-list button{border:0;border-radius:3px;background:#3d8b3d;color:#fff;font-weight:700;font-size:14px;padding:6px 0;position:relative;font-variant-numeric:tabular-nums}
+.cb-list button.ans{background:#3c4656}
+.cb-list button.cur{background:#cfe6cf;color:#1e1e1e;clip-path:polygon(0 0,82% 0,100% 50%,82% 100%,0 100%)}
+.cb-list button.cur.ans{background:#c9ced8}
+.cb-list button .fl{position:absolute;right:2px;top:-2px;font-size:11px}
+.cb-main{flex:1;overflow-y:auto;padding:18px 22px 40px}
+.cb-in{max-width:860px;margin:0 auto}
+.cq{background:#ececec;border-radius:4px;padding:12px 16px;font-size:18px;line-height:2.2;margin-bottom:14px;line-break:strict}
+.cq b{white-space:nowrap}
+.cb-opts{display:grid;gap:10px;margin-top:10px}
+.cb-opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid #9a9a9a;border-radius:4px;padding:8px 16px;font-size:17px;line-height:2;min-height:54px}
+.cb-opt:hover{border-color:#333}
+.cb-opt.sel{background:#f7b267;border-color:#c97a1e}
+.cb-tools{margin-top:14px;display:flex;gap:8px}
+.cb-bot{background:#1e1e1e;color:#fff;display:flex;align-items:center;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.cb-bot .sp{flex:1}
+.cb-bot button{background:#4a4a4a;color:#fff;border:0;border-radius:4px;padding:8px 14px;font-weight:700}
+.cb-bot button:disabled{opacity:.35;cursor:default}
+.cb-bot .flag.on{background:#d9822b}
+.cb-bot .nx{background:#2f6db3;clip-path:polygon(0 0,88% 0,100% 50%,88% 100%,0 100%);padding-right:22px}
+.cb-bot .pr{clip-path:polygon(12% 0,100% 0,100% 100%,12% 100%,0 50%);padding-left:22px}
+.cb-bot .lst{display:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.modal .box{background:#fff;border-radius:6px;max-width:440px;width:100%;padding:18px;display:grid;gap:14px;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.modal p{margin:0;font-size:15px;line-height:1.8}
+.modal .row{display:flex;gap:8px;justify-content:flex-end}
+.modal .row button{border:1px solid #555;background:#fff;border-radius:4px;padding:8px 16px;font-weight:700}
+.modal .row button.pri{background:#1e1e1e;color:#fff;border-color:#1e1e1e}
+/* 電卓 */
+.calc{position:fixed;right:16px;top:120px;width:236px;background:#e9e9e9;border:1px solid #888;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:45;user-select:none;touch-action:none}
+.calc .ch{background:#444;color:#fff;font-size:12.5px;padding:5px 8px;display:flex;align-items:center;cursor:move;border-radius:6px 6px 0 0}
+.calc .ch span{flex:1}.calc .ch button{background:none;border:0;color:#fff;font-size:16px;line-height:1;padding:0 4px}
+.calc .cd{background:#fff;margin:8px;border:1px solid #999;text-align:right;font-size:22px;padding:4px 8px;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap;min-height:40px}
+.calc .cd small{display:block;font-size:11px;color:#777;min-height:14px}
+.calc .ck{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:0 8px 8px}
+.calc .ck button{border:1px solid #999;background:#fff;border-radius:4px;padding:8px 0;font-size:16px;font-weight:700}
+.calc .ck button.op{background:#d9d9d9}.calc .ck button.eq{background:#2f6db3;color:#fff;border-color:#2f6db3}
+@media (max-width:760px){
+  .cb-list{position:fixed;left:0;top:0;bottom:0;width:86px;z-index:40;transform:translateX(-100%);transition:transform .2s;box-shadow:2px 0 10px rgba(0,0,0,.3);padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  .cb-list.open{transform:none}
+  .cb-main{padding:14px 14px 40px}
+  .cb-bot .lst{display:block}
+  .cb-bot button{padding:8px 10px;font-size:13px}
+  .cb-top{font-size:12.5px;gap:8px;padding-left:10px;padding-right:10px}
+  .cq{font-size:17px;padding:10px 12px}
+  .cb-opt{font-size:16px}
+  .calc{left:50%!important;right:auto;top:auto!important;bottom:70px;transform:translateX(-50%)}
+  body.calcon .wrap,body.calcon .cb-main{padding-bottom:360px}
+}
+@media (prefers-reduced-motion: reduce){.prog i,.cb-list{transition:none}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="in"><div class="ttl" id="ttl">食品製造 試験対策</div><button class="btn ghost small" id="zoom" aria-label="文字の大きさ">あ＋</button></div><div class="prog" id="prog" hidden><i id="progBar"></i></div></header>
+<main class="wrap" id="app"></main>
+<div class="nav" id="nav" hidden><div class="in" id="navIn"></div></div>
+
+<script src="food-calc.js"></script>
+<script>
+/* ====================================================================
+   特定技能1号「飲食料品製造業」試験対策（IJFA）
+   ・データ：food-course.json、food-intro.json、food-u01〜u10.json、food-m01〜m04.json
+   ・絵：food-m0N-qNN.webp　・計算問題の数字：food-calc.js
+   ・記録はブラウザに保存（?id= で来たら 生徒IDごと、なければ この端末）。成績は送らない
+   ・データの書き方：{漢字|よみ}＝ルビ、[日本語||インドネシア語]＝タッチで訳
+   ==================================================================== */
+const $ = id => document.getElementById(id);
+const ID = t => `<span class="idt">${t}</span>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pad = n => String(n).padStart(2,"0");
+const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+
+/* ---------- 文字の変換 ---------- */
+const RB = s => String(s).replace(/\{([^{}|]+)\|([^{}|]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>");
+const GL = s => String(s).replace(/\[([^\[\]]+?)\|\|([^\[\]]+?)\]/g, '<span class="jt" tabindex="0" role="button">$1<span class="gl">$2</span></span>');
+const NOGL = s => String(s).replace(/\[([^\[\]]+?)\|\|[^\[\]]+?\]/g, "$1");
+const BR = s => String(s).replace(/\n/g, "<br>");
+/* 答えが反対になる言い方は赤字（本番の画面と同じ） */
+const EM = s => String(s).replace(/(\{正\|ただ\}しくない|\{適切\|てきせつ\}でない|まちがっている|\{危\|あぶ\}ない)/g, "<em>$1</em>");
+const tx = s => BR(RB(GL(s)));          /* 解説・説明：訳つき */
+const tq = s => BR(RB(EM(NOGL(s))));    /* 問題文：訳なし */
+const tc = s => RB(NOGL(s));            /* 選択肢 */
+const TAP = `<div class="tap"><span class="jt">点線<span class="gl">garis titik-titik</span></span>のことばをタッチすると、インドネシア語の意味が見られます。${ID("Sentuh kata yang bergaris titik-titik biru untuk melihat artinya dalam bahasa Indonesia.")}</div>`;
+const exHTML = (q, link=true) => `<div class="exb"><div class="exj">${tx(q.ex)}<button class="tg" type="button">訳を全部見る</button></div><div class="exi">${q.ex_id}</div>${link && unitOf(q) ? `<button class="ulink" type="button" data-pt="${unitOf(q)}">ユニット${unitOf(q)}のポイントを見る</button>` : ""}</div>`;
+const unitOf = q => q.unit || (q.src && /^u\d\d$/.test(q.src) && q.src !== "u10" ? +q.src.slice(1) : 0);
+
+/* 対訳：タッチで吹き出し（画面の外に出ないよう ずらす） */
+document.addEventListener("click", e => {
+  const t = e.target.closest(".tg");
+  if(t){ const b = t.parentElement; b.classList.toggle("all"); t.textContent = b.classList.contains("all") ? "訳をかくす" : "訳を全部見る"; return; }
+  const pt = e.target.closest("[data-pt]");
+  if(pt){ go(`u=u${pad(pt.dataset.pt)}&s=p`); return; }
+  const j = e.target.closest(".jt");
+  document.querySelectorAll(".jt.on").forEach(x => { if(x !== j) x.classList.remove("on"); });
+  if(j && !j.closest(".all")){
+    j.classList.toggle("on");
+    const g = j.querySelector(".gl");
+    if(g && j.classList.contains("on")){
+      g.style.transform = "translateX(-50%)";
+      const r = g.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+      let dx = 0; if(r.left < 6) dx = 6 - r.left; else if(r.right > vw - 6) dx = vw - 6 - r.right;
+      g.style.transform = `translateX(calc(-50% + ${dx}px))`;
+    }
+  }
+});
+
+/* ---------- 記録 ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let SID = "";
+const WHO = () => SID || "local";
+const K = k => `food:${WHO()}:${k}`;
+const rec = (k, d) => store.get(K(k), d);
+const put = (k, v) => store.set(K(k), v);
+const NAME = () => store.get("foodName", "") || store.get("minnaName", "");
+/* まちがえた問題ノート：{問題ID:{src, at, n, q?}}（計算問題は 問題そのものを 入れる） */
+const noteGet = () => rec("note", {});
+function noteAdd(q){ const n = noteGet(), o = n[q.id] || {src:q.src, n:0}; o.at = Date.now(); o.n++; if(q.calc) o.q = q; n[q.id] = o; put("note", n); }
+function noteDel(id){ const n = noteGet(); if(n[id]){ delete n[id]; put("note", n); } }
+const noteCount = () => Object.keys(noteGet()).length;
+
+/* ---------- 読みこみ ---------- */
+let COURSE = null, INTRO = null; const CACHE = {};
+async function getJSON(path){
+  if(CACHE[path]) return CACHE[path];
+  const r = await fetch(`${path}?v=${encodeURIComponent(COURSE ? COURSE.version : Date.now())}`);
+  if(!r.ok) throw new Error(path);
+  return CACHE[path] = await r.json();
+}
+/* 問題をそろえる：{id, src, q, ch, a(1〜3), ex, ex_id, unit?, pic?, sec?, pts?} */
+async function srcData(src){ return getJSON(`food-${src}.json`); }
+async function qById(id, src){ const d = await srcData(src); const q = d.questions.find(x => x.id === id); return q ? {...q, src} : null; }
+const shufQ = q => { const p = shuffle([0,1,2]); return {...q, ch:p.map(k=>q.ch[k]), a:p.indexOf(q.a-1)+1}; };
+
+/* 計算問題（ユニット10）：数字を作って 3択に */
+function calcQ(t){
+  for(let tries=0; tries<20; tries++){
+    const g = FoodCalc.gen[t.id]();
+    if(g.wrong.length < 2) continue;
+    const sub = s => String(s).replace(/⟨(\w+)⟩/g, (m,k) => k==="ans" ? g.ans : (g.v[k] ?? m));
+    const opts = shuffle([g.ans, ...g.wrong.slice(0,2)]);
+    return {id:`u10-${t.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`, src:"u10", calc:true, kind:t.kind, type:t.type,
+      q:sub(t.q), ch:opts.map(x => x + (t.unit||"")), a:opts.indexOf(g.ans)+1, ex:sub(t.ex), ex_id:plainTxt(sub(t.ex_id))};
+  }
+}
+
+async function boot(){
+  try{ COURSE = await (await fetch("food-course.json?t=" + Date.now())).json(); }
+  catch(e){ $("app").innerHTML = `<p class="lead" style="margin-top:24px">読みこめませんでした。インターネットを確かめて、ページを読みこみなおしてください。${ID("Gagal memuat. Periksa internet lalu muat ulang halaman.")}</p>`; return; }
+  const P = new URLSearchParams(location.search);
+  if(P.get("name")) store.set("foodName", P.get("name"));
+  /* ポータルから ?id=JKT16001 で来たら、その生徒の記録を使う（このタブのあいだ） */
+  const pid = String(P.get("id") || "").trim().toUpperCase();
+  if(/^[A-Z]{3}[0-9]{5}$/.test(pid)){ try{ sessionStorage.setItem("foodSid", pid); }catch(e){} }
+  try{ SID = sessionStorage.getItem("foodSid") || ""; }catch(e){}
+  route();
+}
+window.addEventListener("popstate", route);
+function go(q){ history.pushState(null, "", q ? "?" + q : location.pathname); route(); }
+function hideNav(){ $("nav").hidden = true; $("prog").hidden = true; }
+function route(){
+  const P = new URLSearchParams(location.search);
+  closeCBT(); hideNav(); window.scrollTo(0,0);
+  if(P.get("note")) return notePage();
+  if(P.get("intro")) return introPage();
+  if(P.get("m")) return mockPage(P.get("m"));
+  if(P.get("u")) return unitPage(P.get("u"), P.get("s"));
+  topPage();
+}
+
+/* ---------- トップ ---------- */
+const uRec = uid => rec("u:" + uid, {});
+const uSteps = uid => { const r = uRec(uid); return uid === "u10" ? [!!r.q, !!(r.t && r.t.best >= 8)] : [!!r.w, !!r.p, !!r.q, !!(r.t && r.t.best >= 8)]; };
+function topPage(){
+  $("ttl").textContent = "食品製造 試験対策";
+  const nc = noteCount();
+  $("app").innerHTML = `
+    ${/learning-portal/.test(location.pathname) ? `<a class="back" href="./">‹ ポータルにもどる${ID("Kembali ke portal")}</a>` : ""}
+    <h1>${RB("{特定技能|とくていぎのう}1{号|ごう}「{飲食料品製造業|いんしょくりょうひんせいぞうぎょう}」{試験|しけん}{対策|たいさく}")}</h1>
+    <p class="lead">${RB("ことば → ポイント → {問題|もんだい} → {模試|もし}の{順|じゅん}に{進|すす}みましょう。")}${ID("Belajar urut: kosakata → poin penting → soal → ujian simulasi.")}</p>
+    <div class="card">
+      <label class="field" for="nm">なまえ（結果の画像に出ます）${ID("Nama (muncul di gambar hasil)")}<input id="nm" autocomplete="name" value="${esc(NAME())}"></label>
+      <p>${SID ? `ID：${SID}　この記録は IDごとに保存されます。` : "この記録は、このスマホ（パソコン）に保存されます。"}${ID(SID ? "Catatan disimpan per ID." : "Catatan disimpan di perangkat ini.")}</p>
+    </div>
+    <div class="card">
+      <h3>まちがえた問題ノート${ID("Catatan soal yang salah")}</h3>
+      <p>${nc ? `いま ${nc}問 あります。もう一度といて、全部正解にしましょう。` : "まだありません。"}${ID(nc ? `Ada ${nc} soal. Kerjakan lagi sampai semuanya benar.` : "Belum ada.")}</p>
+      <div><button class="btn${nc?"":" ghost"}" id="goNote" ${nc?"":"disabled"}>ノートをひらく${ID("Buka catatan")}</button></div>
+    </div>
+    <div class="sec"><b>はじめに</b><span>Pendahuluan</span></div>
+    <button class="urow" type="button" id="goIntro"><span class="no">0</span><span class="g">${RB("{問題文|もんだいぶん}の{読|よ}み{方|かた}")}${ID("Cara membaca kalimat soal")}</span><span class="st">${rec("intro",0) ? "✓" : ""}</span></button>
+    <div class="sec"><b>${RB("ユニット{学習|がくしゅう}")}</b><span>Belajar per unit</span></div>
+    ${COURSE.units.map(u => { const st = uSteps(u.id), done = st[st.length-1];
+      return `<button class="urow${done?" done":""}" type="button" data-u="${u.id}"><span class="no">${u.no}</span><span class="g">${RB(u.title)}${ID(u.title_id)}</span><span class="st">${done ? "<b>✓</b><br>" : ""}<span class="dots">${st.map(x=>`<i class="${x?"on":""}"></i>`).join("")}</span></span></button>`; }).join("")}
+    <div class="sec"><b>${RB("{模擬試験|もぎしけん}")}</b><span>Ujian simulasi · 40問・70分</span></div>
+    ${COURSE.mocks.map(m => { const r = rec("m:" + m.id, null), run = rec("mrun", null);
+      return `<button class="urow${r && r.best >= 98 ? " done" : ""}" type="button" data-m="${m.id}"><span class="no">${m.no}</span><span class="g">${RB(m.title)}${ID(`Ujian simulasi ke-${m.no}`)}</span><span class="st">${run && run.mid === m.id ? "とちゅう" : r ? `<b>${r.best}</b>/150<br>${r.attempts}回` : "まだ"}</span></button>`; }).join("")}
+    <p class="foot">試験運用版です。問題は IJFA トレーニングセンターのオリジナルです（OTAFF 学習用テキスト 第5.1版の内容をもとに作成。テキストの文や絵はのせていません）。おすすめ：12月〜1月はじめにユニット1〜10（1日1ユニット）、1月に模試4回とノートのやり直し。</p>`;
+  const saveName = () => store.set("foodName", $("nm").value.trim());
+  $("nm").onchange = saveName;
+  $("goNote").onclick = () => go("note=1");
+  $("goIntro").onclick = () => go("intro=1");
+  $("app").querySelectorAll("[data-u]").forEach(b => b.onclick = () => { saveName(); go("u=" + b.dataset.u); });
+  $("app").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { saveName(); go("m=" + b.dataset.m); });
+}
+
+/* ---------- 問題文の読み方 ---------- */
+async function introPage(){
+  INTRO = INTRO || await getJSON("food-intro.json");
+  $("ttl").textContent = "問題文の読み方";
+  $("app").innerHTML = `<button class="back" id="back">‹ もどる${ID("Kembali")}</button>
+    <h1>${RB("{問題文|もんだいぶん}の{読|よ}み{方|かた}")}</h1>
+    <p class="lead">${RB("{試験|しけん}によく{出|で}る{言|い}い{方|かた}です。{意味|いみ}を{確|たし}かめましょう。")}${ID("Ungkapan yang sering muncul di ujian.")}</p>
+    <table class="rtab">${INTRO.reading.map(r => `<tr><td>${RB(r.ja)}</td><td>${r.id}</td></tr>`).join("")}</table>
+    ${TAP}
+    <div class="exb" style="margin-top:12px"><div class="exj">⚠ ${tx(INTRO.note)}<button class="tg" type="button">訳を全部見る</button></div><div class="exi">${INTRO.note_id}</div></div>
+    <div class="btnrow" style="margin-top:16px"><button class="btn" id="ok">わかった ✓${ID("Sudah paham")}</button></div>`;
+  $("back").onclick = () => go("");
+  $("ok").onclick = () => { put("intro", 1); go(""); };
+}
+
+/* ---------- ユニット ---------- */
+async function unitPage(uid, step){
+  const meta = COURSE.units.find(u => u.id === uid); if(!meta){ go(""); return; }
+  let D; try{ D = await srcData(uid); }catch(e){ $("app").innerHTML = `<p class="lead" style="margin-top:24px">読みこめませんでした。${ID("Gagal memuat.")}</p>`; return; }
+  if(step === "w") return wordsPage(meta, D);
+  if(step === "p") return pointsPage(meta, D);
+  if(step === "q") return uid === "u10" ? calcPractice(meta, D) : practice({title:`ユニット${meta.no}　確認問題`, qs:shuffle(D.questions.map(q => shufQ({...q, src:uid}))), back:() => go("u=" + uid), onEnd:() => { const r = uRec(uid); r.q = true; put("u:" + uid, r); }});
+  if(step === "t") return unitTest(meta, D);
+  const r = uRec(uid), st = uSteps(uid);
+  $("ttl").innerHTML = `ユニット${meta.no}`;
+  const stepRow = (n, k, on, ja, idn, sub) => `<div class="card step${on?" on":""}"><span class="sn">${on?"✓":n}</span><div><h3>${RB(ja)}${ID(idn)}</h3><p>${sub}</p></div><button class="btn small${on?" ghost":""}" data-s="${k}">${on?"もう一度":"はじめる"}</button></div>`;
+  const t = r.t;
+  const tsub = t ? `${RB("{前回|ぜんかい}")} ${t.ok}/${t.n}・${RB("{最高|さいこう}")} ${t.best}/10・${t.attempt}回目まで` : "10問・8問正解で合格";
+  $("app").innerHTML = `<button class="back" id="back">‹ ユニットの一覧${ID("Daftar unit")}</button>
+    <h1>ユニット${meta.no}　${RB(meta.title)}</h1><p class="lead">${meta.title_id}</p>
+    ${uid === "u10" ? `<div class="tap">${RB("{実技試験|じつぎしけん}の「{計画立案|けいかくりつあん}」（{計算|けいさん}）の{練習|れんしゅう}です。{数字|すうじ}は{毎回|まいかい}{変|か}わります。メモ{用紙|ようし}と{電卓|でんたく}を{使|つか}いましょう。")}${ID("Latihan berhitung untuk ujian praktik. Angkanya berubah setiap kali. Pakai kertas & kalkulator.")}</div>
+      ${stepRow(1, "q", st[0], "{練習|れんしゅう}", "Latihan (langsung dikoreksi)", `${D.templates.length}種類の問題・すぐ答え合わせ`)}
+      ${stepRow(2, "t", st[1], "まとめテスト", "Tes rangkuman", tsub)}`
+    : `${TAP}
+      ${stepRow(1, "w", st[0], "ことば", "Kosakata", `${D.words.length}語${D.bacteria ? "＋菌の名前" : ""}・意味あてクイズ`)}
+      ${stepRow(2, "p", st[1], "ポイント", "Poin penting", `これだけは覚える ${D.points.length}つ`)}
+      ${stepRow(3, "q", st[2], "{確認問題|かくにんもんだい}", "Soal latihan (langsung dikoreksi)", `${D.questions.length}問・すぐ答え合わせ`)}
+      ${stepRow(4, "t", st[3], "まとめテスト", "Tes rangkuman", tsub)}`}`;
+  $("back").onclick = () => go("");
+  $("app").querySelectorAll("[data-s]").forEach(b => b.onclick = () => go(`u=${uid}&s=${b.dataset.s}`));
+}
+function wordsPage(meta, D){
+  $("ttl").textContent = `ユニット${meta.no}　ことば`;
+  $("app").innerHTML = `<button class="back" id="back">‹ ユニット${meta.no}${ID("Kembali")}</button>
+    <h1>ことば</h1>${TAP}
+    ${D.words.map(w => `<div class="wcard"><div class="w">${RB(w.ja)}</div><div class="wi">${w.id}</div><div class="we">${tx(w.ex)}</div><div class="idt">${w.ex_id}</div></div>`).join("")}
+    ${D.bacteria ? `<h2>${RB("{食中毒|しょくちゅうどく}の{原因|げんいん}になる{菌|きん}・ウイルス")}${ID("Bakteri & virus penyebab keracunan makanan")}</h2>
+      <table class="rtab">${D.bacteria.map(b => `<tr><td><b>${RB(b.name)}</b><br>${tx(b.food)}</td><td>${b.id}</td></tr>`).join("")}</table>` : ""}
+    <div class="card" style="margin-top:16px"><h3>${RB("{意味|いみ}あてクイズ")}${ID("Kuis arti kata")}</h3><p>${D.words.length}問・ことばを見て、インドネシア語の意味をえらびます。</p>
+      <div><button class="btn" id="quiz">はじめる${ID("Mulai")}</button></div></div>`;
+  $("back").onclick = () => go("u=" + meta.id);
+  $("quiz").onclick = () => {
+    const pool = D.words.map(w => w.id);
+    const qs = shuffle(D.words).map((w, i) => {
+      const others = shuffle(pool.filter(x => x !== w.id)).slice(0, 2), opts = shuffle([w.id, ...others]);
+      return {id:`${meta.id}-w${i}`, src:meta.id, word:true, q:`「${w.ja}」の意味はどれですか。`, ch:opts, a:opts.indexOf(w.id)+1, ex:w.ex, ex_id:w.ex_id};
+    });
+    practice({title:`ユニット${meta.no}　ことば`, qs, noNote:true, back:() => go(`u=${meta.id}&s=w`), onEnd:() => { const r = uRec(meta.id); r.w = true; put("u:" + meta.id, r); }});
+  };
+}
+function pointsPage(meta, D){
+  $("ttl").textContent = `ユニット${meta.no}　ポイント`;
+  $("app").innerHTML = `<button class="back" id="back">‹ ユニット${meta.no}${ID("Kembali")}</button>
+    <h1>ポイント</h1><p class="lead">${RB("これだけは{覚|おぼ}えましょう。")}<span class="star">よく出る</span>は特に大事です。${ID("Hafalkan ini. 'よく出る' = sering keluar di ujian.")}</p>${TAP}
+    ${D.points.map(p => `<div class="pcard">${p.star ? '<span class="star">よく出る</span>' : ""}<span class="pj">${tx(p.ja)}</span><button class="tg" type="button">訳を全部見る</button><div class="idt">${p.id}</div></div>`).join("")}
+    <div class="btnrow" style="margin-top:12px"><button class="btn" id="ok">覚えた ✓${ID("Sudah hafal")}</button></div>`;
+  $("back").onclick = () => go("u=" + meta.id);
+  $("ok").onclick = () => { const r = uRec(meta.id); r.p = true; put("u:" + meta.id, r); go("u=" + meta.id); };
+}
+function calcPractice(meta, D){
+  $("ttl").textContent = "ユニット10　練習";
+  $("app").innerHTML = `<button class="back" id="back">‹ ユニット10${ID("Kembali")}</button>
+    <h1>${RB("{練習|れんしゅう}")}</h1><p class="lead">${RB("{種類|しゅるい}をえらぶか、ぜんぶまぜて10{問|もん}。{数字|すうじ}は{毎回|まいかい}{変|か}わります。")}${ID("Pilih jenis soal, atau campur semua (10 soal).")}</p>
+    <div class="btnrow"><button class="btn" data-k="*">ぜんぶまぜて 10問${ID("Campur semua · 10 soal")}</button></div>
+    <h2>本番に出る型${ID("Tipe yang keluar di ujian")}</h2>
+    <div class="btnrow">${D.templates.filter(t=>t.type==="本番型").map(t => `<button class="btn ghost" data-k="${t.id}">${t.kind}：${RB(tplName(t))}（5問）</button>`).join("")}</div>
+    <h2>応用（練習用）${ID("Pengembangan (latihan)")}</h2>
+    <div class="btnrow">${D.templates.filter(t=>t.type!=="本番型").map(t => `<button class="btn ghost" data-k="${t.id}">${t.kind}：${RB(tplName(t))}（5問）</button>`).join("")}</div>`;
+  $("back").onclick = () => go("u=u10");
+  $("app").querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    const ts = k === "*" ? shuffle([...D.templates, ...shuffle(D.templates.filter(t=>t.type==="本番型"))]).slice(0, 10) : Array(5).fill(D.templates.find(t => t.id === k));
+    practice({title:"ユニット10　練習", qs:ts.map(calcQ), calc:true, back:() => go("u=u10&s=q"), onEnd:() => { const r = uRec("u10"); r.q = true; put("u:u10", r); }});
+  });
+}
+const TPLN = {mix_make:"{配合表|はいごうひょう}から{作|つく}れる{数|かず}", mix_need:"{必要|ひつよう}な{量|りょう}", mix_limit:"2つの{原材料|げんざいりょう}で{作|つく}れる{数|かず}", unit_kg_g:"kg → g", unit_g_kg:"g → kg", pack_count:"パックの{数|かず}", work_time:"{作業時間|さぎょうじかん}", cool_deadline:"{冷却|れいきゃく}の{期限|きげん}", ppm_dilute:"ppm・{何倍|なんばい}に{薄|うす}める", heat_check:"{加熱|かねつ}の{記録|きろく}"};
+const tplName = t => TPLN[t.id] || t.id;
+
+/* ---------- 練習（1問ずつ すぐ答え合わせ） ----------
+   o = {title, qs, back, onEnd, noNote, calc, fromNote}
+   ・まちがえた問題 → ノートに入る　・正解した問題 → ノートから消える */
+let PR = null;
+function practice(o){ PR = {...o, i:0, res:[]}; prQ(); }
+function prQ(){
+  const {qs, i} = PR, q = qs[i], N = qs.length;
+  $("ttl").textContent = PR.title;
+  $("prog").hidden = false; $("progBar").style.width = Math.round(i/N*100) + "%";
+  hideNavOnly();
+  $("app").innerHTML = `<section class="paper">
+      ${q.pic ? `<img class="qpic" src="${q.pic}" alt="問題の絵">` : ""}
+      <div class="stem"><span class="qn">${i+1}</span>${q.word ? RB(q.q) : tq(q.q)}</div>
+      <div class="opts">${q.ch.map((c,k)=>`<button type="button" class="opt" data-k="${k+1}">${q.word ? c : tc(c)}</button>`).join("")}</div>
+      ${PR.calc || q.calc ? `<div class="cb-tools"><button class="calcbtn" type="button" id="cOpen">🖩 電卓</button></div>` : ""}
+      <div id="fbk"></div>
+    </section>
+    <p class="lead" style="margin-top:10px;text-align:center">${i+1} / ${N}</p>`;
+  if($("cOpen")) $("cOpen").onclick = openCalc;
+  $("app").querySelectorAll(".opt").forEach(b => b.onclick = () => prAnswer(+b.dataset.k));
+  window.scrollTo(0,0);
+}
+function hideNavOnly(){ $("nav").hidden = true; }
+function prAnswer(k){
+  const q = PR.qs[PR.i], ok = k === q.a;
+  if(PR.res[PR.i] != null) return;
+  PR.res[PR.i] = ok;
+  $("app").querySelectorAll(".opt").forEach(b => { const v = +b.dataset.k; b.disabled = true; b.style.cursor = "default";
+    if(v === q.a){ b.classList.add("right"); b.insertAdjacentHTML("beforeend", '<span class="mk">○</span>'); }
+    else if(v === k){ b.classList.add("wrong"); b.insertAdjacentHTML("beforeend", '<span class="mk">×</span>'); } });
+  if(!PR.noNote){ if(ok) noteDel(q.id); else noteAdd(q); }
+  const last = PR.i === PR.qs.length - 1;
+  $("fbk").innerHTML = `<div class="fb ${ok?"ok":"ng"}">${ok ? "○ 正解！" : "× まちがい"}<span class="idt" style="display:inline;margin-left:8px">${ok ? "Benar" : "Salah"}</span></div>
+    ${exHTML(q, !q.word)}
+    <div class="btnrow" style="margin-top:12px"><button class="btn" id="nx">${last ? "結果を見る" : "つぎへ"}${ID(last ? "Lihat hasil" : "Berikutnya")}</button></div>`;
+  $("nx").onclick = () => { if(last) prEnd(); else { PR.i++; prQ(); } };
+  $("fbk").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function prEnd(){
+  $("prog").hidden = true;
+  const N = PR.qs.length, ok = PR.res.filter(Boolean).length, wrong = PR.qs.filter((q,i) => !PR.res[i]);
+  if(PR.onEnd && !wrong.length) PR.onEnd();
+  $("app").innerHTML = `<h1>${PR.title}　結果</h1>
+    <div class="card"><div class="score">${ok}<small> / ${N}問 正解</small></div>${ID(`Benar ${ok} dari ${N} soal`)}
+      <p class="msg" style="color:var(--ink);font-weight:700">${wrong.length ? "まちがえた問題を、全部正解するまでやり直しましょう。" : "全部正解です！"}${ID(wrong.length ? "Ulangi soal yang salah sampai semuanya benar." : "Semua benar!")}</p>
+      <div class="btnrow">${wrong.length ? `<button class="btn" id="again">まちがえた ${wrong.length}問を もう一度${ID("Ulangi soal yang salah")}</button>` : ""}
+      <button class="btn ghost" id="bk">もどる${ID("Kembali")}</button></div></div>`;
+  const o = PR;
+  if($("again")) $("again").onclick = () => practice({...o, qs:shuffle(wrong.map(q => q.calc || q.word ? q : shufQ(q)))});
+  $("bk").onclick = o.back;
+}
+
+/* ---------- ユニットのまとめテスト（10問・8問で合格） ---------- */
+let TS = null;
+function unitTest(meta, D){
+  const qs = meta.id === "u10"
+    ? shuffle([...D.templates.filter(t=>t.type==="本番型"), ...shuffle(D.templates.filter(t=>t.type!=="本番型")).slice(0,4)]).map(calcQ)
+    : shuffle(D.questions).slice(0, 10).map(q => shufQ({...q, src:meta.id}));
+  TS = {meta, qs, ans:Array(qs.length).fill(0), i:0};
+  tsQ(0);
+}
+function tsQ(i){
+  TS.i = i; const q = TS.qs[i], N = TS.qs.length;
+  $("ttl").textContent = `ユニット${TS.meta.no}　まとめテスト`;
+  $("prog").hidden = false; $("progBar").style.width = Math.round(i/N*100) + "%";
+  $("app").innerHTML = `<section class="paper">
+      ${q.pic ? `<img class="qpic" src="${q.pic}" alt="問題の絵">` : ""}
+      <div class="stem"><span class="qn">${i+1}</span>${tq(q.q)}</div>
+      <div class="opts" role="radiogroup">${q.ch.map((c,k)=>`<button type="button" class="opt" role="radio" aria-checked="${TS.ans[i]===k+1}" data-k="${k+1}">${tc(c)}</button>`).join("")}</div>
+      ${q.calc ? `<div class="cb-tools"><button class="calcbtn" type="button" id="cOpen">🖩 電卓</button></div>` : ""}
+    </section>`;
+  if($("cOpen")) $("cOpen").onclick = openCalc;
+  $("app").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    const v = +b.dataset.k; TS.ans[i] = TS.ans[i]===v ? 0 : v;
+    $("app").querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", TS.ans[i]===+x.dataset.k));
+  });
+  $("nav").hidden = false;
+  $("navIn").innerHTML = `<button class="btn ghost small" id="prev" ${i===0?"disabled":""}>まえへ</button>
+    <span class="mid">${i+1} / ${N}　（${TS.ans.filter(Boolean).length}問 こたえた）</span>
+    ${i<N-1 ? `<button class="btn small" id="next">つぎへ</button>` : `<button class="btn small" id="fin">おわる</button>`}`;
+  $("prev").onclick = () => tsQ(i-1);
+  if($("next")) $("next").onclick = () => tsQ(i+1);
+  if($("fin")) $("fin").onclick = tsAsk;
+  window.scrollTo(0,0);
+}
+function tsAsk(){
+  const empty = TS.ans.map((v,i)=>v?0:i+1).filter(Boolean);
+  const old = $("app").querySelector(".confirm"); if(old) old.remove();
+  const box = document.createElement("div"); box.className = "confirm";
+  box.innerHTML = `<p>${empty.length ? `まだ答えていない問題があります：${empty.join("・")}。` : "全部答えました。"}おわりますか。${ID(`${empty.length ? `Masih ada soal yang belum dijawab: ${empty.join(", ")}. ` : ""}Selesai sekarang?`)}</p>
+    <div class="row"><button class="btn ghost small" id="cNo">もどる</button><button class="btn small" id="cYes">おわる</button></div>`;
+  $("app").appendChild(box);
+  $("cNo").onclick = () => box.remove();
+  $("cYes").onclick = tsFinish;
+  box.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function tsFinish(){
+  hideNav();
+  const {meta, qs, ans} = TS, ok = qs.filter((q,i) => ans[i]===q.a).length, N = qs.length;
+  qs.forEach((q,i) => { if(ans[i]===q.a) noteDel(q.id); else noteAdd(q); });
+  const r = uRec(meta.id), t = r.t || {attempt:0, best:0};
+  r.t = {ok, n:N, at:Date.now(), attempt:t.attempt+1, best:Math.max(t.best, ok)}; put("u:" + meta.id, r);
+  const pass = ok >= 8, wrong = qs.filter((q,i) => ans[i]!==q.a);
+  RES = {kind:"unit", title:`ユニット${meta.no}　まとめテスト`, sub:meta.title, at:Date.now(), ok, n:N, pass, attempt:r.t.attempt, qs, ans};
+  $("ttl").textContent = `ユニット${meta.no}　結果`;
+  $("app").innerHTML = `<button class="back" id="back">‹ ユニット${meta.no}${ID("Kembali")}</button>
+    <h1>まとめテスト　結果</h1>
+    <div class="card"><div class="score">${ok}<small> / ${N}問 正解</small></div>${ID(`Benar ${ok} dari ${N} soal · Percobaan ke-${r.t.attempt}`)}
+      <div class="verdict ${pass?"pass":"fail"}">${pass?"合格":"もう少し"}<small>${pass?"LULUS":"BELUM LULUS"}　・　8問正解で合格 ／ Lulus jika benar 8 soal</small></div>
+      <p style="margin:0;color:var(--ink);font-weight:700">${pass ? (wrong.length ? "まちがえた問題をやり直してから、つぎのユニットへ進みましょう。" : "全部正解！ つぎのユニットへ進みましょう。") : "ポイントを見直してから、もう一度テストしましょう。"}${ID(pass ? "Ulangi soal yang salah, lalu lanjut ke unit berikutnya." : "Baca lagi poin penting, lalu coba tes lagi.")}</p>
+      <div class="btnrow">${wrong.length ? `<button class="btn" id="again">まちがえた ${wrong.length}問を もう一度${ID("Ulangi soal yang salah")}</button>` : ""}
+        <button class="btn ghost" id="redo">テストをもう一度（新しい10問）${ID("Tes lagi (10 soal baru)")}</button>
+        <button class="btn ghost" id="dlRes">⬇ 結果の画像を保存${ID("Simpan gambar hasil")}</button></div>
+      <div class="pv" id="pv"></div></div>
+    <h2>答え合わせ${ID("Pembahasan")}</h2>${TAP}
+    ${qs.map((q,i) => reviewHTML(q, ans[i], i+1)).join("")}`;
+  $("back").onclick = () => go("u=" + meta.id);
+  if($("again")) $("again").onclick = () => practice({title:`ユニット${meta.no}　やり直し`, qs:shuffle(wrong.map(q => q.calc ? q : shufQ(q))), back:() => go("u=" + meta.id)});
+  $("redo").onclick = () => unitTest(meta, CACHE[`food-${meta.id}.json`]);
+  $("dlRes").onclick = async () => showImages([await drawResult()], "result");
+  window.scrollTo(0,0);
+}
+function reviewHTML(q, me, no, extra=""){
+  const good = me === q.a;
+  return `<div class="rv"><div class="top"><span class="qn">${no}</span><span class="pill ${good?"ok":"ng"}">${good?"正解":(me?"まちがい":"答えていない")}</span>${extra}</div>
+    ${q.pic ? `<img class="qpic" src="${q.pic}" alt="問題の絵">` : ""}
+    <div class="stem">${tq(q.q)}</div>
+    <div class="opts">${q.ch.map((c,j)=>`<div class="opt ${j+1===q.a?"right":(j+1===me?"wrong":"")}">${tc(c)}${j+1===q.a?'<span class="mk">○</span>':(j+1===me?'<span class="mk">×</span>':"")}</div>`).join("")}</div>
+    ${exHTML(q)}</div>`;
+}
+
+/* ---------- まちがえた問題ノート ---------- */
+async function notePage(){
+  $("ttl").textContent = "まちがえた問題ノート";
+  const n = noteGet(), items = [];
+  for(const [id, o] of Object.entries(n)){
+    let q = o.q || null;
+    if(!q){ try{ q = await qById(id, o.src); }catch(e){} }
+    if(q) items.push({q, o}); else noteDel(id);
+  }
+  const order = s => s.startsWith("u") ? +s.slice(1) : 100 + +s.slice(1);
+  items.sort((a,b) => order(a.q.src) - order(b.q.src));
+  const label = s => s.startsWith("u") ? `ユニット${+s.slice(1)}` : `模試 第${+s.slice(1)}回`;
+  const groups = {}; items.forEach(x => (groups[x.q.src] = groups[x.q.src] || []).push(x));
+  NOTE_ITEMS = items;
+  $("app").innerHTML = `<button class="back" id="back">‹ もどる${ID("Kembali")}</button>
+    <h1>まちがえた問題ノート</h1>
+    <p class="lead">まちがえた問題がここにたまります。もう一度といて正解すると、ノートから消えます。${ID("Soal yang salah dikumpulkan di sini. Kalau dijawab benar, soalnya hilang dari catatan.")}</p>
+    ${items.length ? `<div class="card"><h3>${items.length}問${ID(`${items.length} soal`)}</h3>
+      <div class="btnrow"><button class="btn" id="redo">全部もう一度とく${ID("Kerjakan semua lagi")}</button>
+      ${Object.keys(groups).length > 1 ? `<div class="ltabs">${Object.keys(groups).map(s => `<button type="button" data-g="${s}">${label(s)}だけ（${groups[s].length}）</button>`).join("")}</div>` : ""}
+      <button class="btn ghost" id="dl">⬇ ノートを画像で保存${ID("Simpan catatan sebagai gambar")}</button></div><div class="pv" id="pv"></div></div>
+      ${TAP}
+      ${Object.entries(groups).map(([s, xs]) => `<h2>${label(s)}　${xs.length}問</h2>` + xs.map(({q, o}) => `<div class="rv"><div class="top">${o.n > 1 ? `<span class="pill ng">${o.n}回まちがえた</span>` : ""}</div>
+        ${q.pic ? `<img class="qpic" src="${q.pic}" alt="問題の絵">` : ""}<div class="stem">${tq(q.q)}</div>
+        <div class="opts">${q.ch.map(c => `<div class="opt">${tc(c)}</div>`).join("")}</div>
+        <details class="more"><summary>答えを見る${ID("Lihat jawaban")}</summary><p style="font-weight:700;margin:6px 0">答え：${tc(q.ch[q.a-1])}</p>${exHTML(q)}</details></div>`).join("")).join("")}`
+    : `<div class="card"><p style="font-size:17px;font-weight:700;color:var(--ok)">まちがえた問題はありません。${ID("Tidak ada soal yang salah.")}</p></div>`}`;
+  $("back").onclick = () => go("");
+  if(items.length){
+    const run = xs => practice({title:"ノート　もう一度", qs:shuffle(xs.map(x => x.q.calc ? x.q : shufQ(x.q))), back:() => go("note=1")});
+    $("redo").onclick = () => run(items);
+    $("app").querySelectorAll("[data-g]").forEach(b => b.onclick = () => run(groups[b.dataset.g]));
+    $("dl").onclick = async () => showImages(await drawNote(items.map(x => x.q)), "note");
+  }
+}
+let NOTE_ITEMS = [];
+
+/* ---------- 模試 ---------- */
+const SECN = {"K食":"学科","K安":"学科","J食":"実技","P":"実技","J安":"実技"};
+const SECL = {"K食":"学科・食品衛生等","K安":"学科・労働安全","J食":"実技・判断（食品衛生）","P":"実技・計画立案","J安":"実技・判断（労働安全）"};
+const LIMIT = 70*60*1000, PASSPT = 98;
+let MK = null, TIMER = null, CALC = null;
+async function mockPage(mid){
+  const meta = COURSE.mocks.find(m => m.id === mid); if(!meta){ go(""); return; }
+  let D; try{ D = await srcData(mid); }catch(e){ $("app").innerHTML = `<p class="lead" style="margin-top:24px">読みこめませんでした。${ID("Gagal memuat.")}</p>`; return; }
+  const r = rec("m:" + mid, null), run = rec("mrun", null), mine = run && run.mid === mid;
+  $("ttl").innerHTML = `模試 第${meta.no}回`;
+  $("app").innerHTML = `<button class="back" id="back">‹ もどる${ID("Kembali")}</button>
+    <h1>${RB(meta.title)}</h1>
+    <div class="card"><h3>${RB("{本番|ほんばん}と{同|おな}じ{形|かたち}")}${ID("Format sama dengan ujian asli")}</h3>
+      <p>40問・70分・150点満点・98点以上で合格（学科30問＋実技10問、3択）</p>
+      <p>${ID("40 soal · 70 menit · nilai maksimal 150 · lulus jika 98 atau lebih (teori 30 + praktik 10, pilihan ganda 3)")}</p>
+      <ul style="margin:0;padding-left:1.2em;font-size:13.5px;color:var(--muted);line-height:1.8">
+        <li>メモ用紙と鉛筆を用意してください。計算は画面の「電卓」も使えます。${ID("Siapkan kertas & pensil. Ada kalkulator di layar.")}</li>
+        <li>テスト中はインドネシア語の訳は出ません。答え合わせで見られます。${ID("Saat tes tidak ada terjemahan. Terjemahan ada di pembahasan.")}</li>
+        <li>旗のボタンで「後で見直す」印をつけられます。${ID("Tombol bendera = tandai untuk dicek lagi.")}</li>
+        <li>途中でページを閉じても、つづきからできます（時間は進みます）。${ID("Kalau halaman tertutup, bisa lanjut lagi (waktu tetap berjalan).")}</li>
+        <li>本番の画面とは違うところがあります。${ID("Tampilan tidak persis sama dengan ujian asli.")}</li>
+      </ul>
+      <div class="btnrow">${mine ? `<button class="btn" id="cont">つづきから（残り ${fmtLeft(run.end - Date.now())}）${ID("Lanjutkan")}</button><button class="btn ghost" id="start">はじめから${ID("Mulai dari awal")}</button>` : `<button class="btn" id="start">試験開始${ID("Mulai ujian")}</button>`}</div>
+      ${run && !mine ? `<p style="color:var(--warn)">別の模試（第${+run.mid.slice(1)}回）がとちゅうです。はじめると、そちらは消えます。</p>` : ""}</div>
+    ${r ? `<div class="card"><h3>前回の結果${ID("Hasil sebelumnya")}</h3><div class="score">${r.last.score}<small> / 150点</small></div>
+      <p>${fmtDate(r.last.at)}　${r.attempts}回目　最高 ${r.best}点</p>
+      <div class="btnrow"><button class="btn ghost" id="seeRes">答え合わせを見る${ID("Lihat pembahasan")}</button></div></div>` : ""}`;
+  $("back").onclick = () => go("");
+  const begin = () => { const st = {mid, ans:Array(40).fill(0), flag:Array(40).fill(false), idx:0, end:Date.now() + LIMIT, warned:false}; put("mrun", st); openCBT(D, meta, st); };
+  $("start").onclick = begin;
+  if($("cont")) $("cont").onclick = () => { if(run.end <= Date.now()){ openCBT(D, meta, run); timeUp(); } else openCBT(D, meta, run); };
+  if(r) $("seeRes").onclick = () => mockResult(D, meta, r.last.ans, r.last, true);
+}
+const fmtLeft = ms => { ms = Math.max(0, ms); const s = Math.floor(ms/1000); return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`; };
+function fmtDate(t){ const d = new Date(t); return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+
+function openCBT(D, meta, st){
+  MK = {D, meta, st};
+  document.body.classList.add("cbt");
+  let el = $("cbt"); if(!el){ el = document.createElement("div"); el.id = "cbt"; document.body.appendChild(el); }
+  el.innerHTML = `<div class="cb-top"><span class="l" id="cbL"></span><span class="tm" id="cbT">⏱ 残り時間：--:--:--</span><button class="cb-end" id="cbEnd" type="button">終了</button></div>
+    <div class="cb-sub">飲食料品製造業 ${RB("{模擬試験|もぎしけん}")} 第${meta.no}回　／　${esc(NAME() || "受験者")}${SID ? `（${SID}）` : ""}</div>
+    <div class="cb-body"><nav class="cb-list" id="cbList" aria-label="問題の一覧"></nav><section class="cb-main" id="cbMain"></section></div>
+    <div class="cb-bot"><button class="lst" id="cbLst" type="button">☰ 一覧</button><span class="sp"></span>
+      <button class="flag" id="cbFlag" type="button" title="後で見直す">⚑ 後で見直す</button>
+      <button class="pr" id="cbPrev" type="button">戻る</button><button class="nx" id="cbNext" type="button">次へ</button></div>`;
+  $("cbEnd").onclick = askEnd;
+  $("cbLst").onclick = () => $("cbList").classList.toggle("open");
+  $("cbFlag").onclick = () => { st.flag[st.idx] = !st.flag[st.idx]; put("mrun", st); cbDraw(); };
+  $("cbPrev").onclick = () => cbGo(st.idx - 1);
+  $("cbNext").onclick = () => cbGo(st.idx + 1);
+  clearInterval(TIMER); TIMER = setInterval(tick, 500); tick();
+  cbDraw();
+}
+function closeCBT(){ clearInterval(TIMER); TIMER = null; document.body.classList.remove("cbt"); const el = $("cbt"); if(el) el.remove(); closeCalc(); document.querySelectorAll(".modal,.toast").forEach(x => x.remove()); }
+function tick(){
+  if(!MK || !$("cbT")) return;
+  const left = MK.st.end - Date.now();
+  $("cbT").textContent = `⏱ 残り時間：${fmtLeft(left)}`;
+  $("cbT").classList.toggle("low", left < 5*60*1000);
+  if(left <= 5*60*1000 && !MK.st.warned){ MK.st.warned = true; put("mrun", MK.st); toast("残り時間は5分です。／ Sisa waktu 5 menit."); }
+  if(left <= 0){ clearInterval(TIMER); timeUp(); }
+}
+function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
+function cbGo(i){ if(i < 0 || i > 39) return; MK.st.idx = i; put("mrun", MK.st); $("cbList").classList.remove("open"); cbDraw(); $("cbMain").scrollTop = 0; }
+function cbDraw(){
+  const {D, st} = MK, i = st.idx, q = D.questions[i];
+  $("cbL").textContent = innerWidth > 760 ? `設問：${i+1}／40　セクション：${SECN[q.sec]}` : `${i+1}／40　${SECN[q.sec]}`;
+  let h = "", lastS = "";
+  D.questions.forEach((x, k) => {
+    if(SECN[x.sec] !== lastS){ lastS = SECN[x.sec]; h += `<div class="h">${lastS}</div>`; }
+    h += `<button type="button" data-q="${k}" class="${st.ans[k]?"ans":""}${k===i?" cur":""}" aria-label="問題${k+1}${st.ans[k]?" 解答済み":""}${st.flag[k]?" 見直し":""}">${k+1}${st.flag[k]?'<span class="fl">⚑</span>':""}</button>`;
+  });
+  $("cbList").innerHTML = h;
+  $("cbList").querySelectorAll("[data-q]").forEach(b => b.onclick = () => cbGo(+b.dataset.q));
+  const cur = $("cbList").querySelector(".cur"); if(cur) cur.scrollIntoView({block:"nearest"});
+  $("cbMain").innerHTML = `<div class="cb-in">
+    <div class="cq"><b>問題${i+1}：</b>${tq(q.q)}</div>
+    ${q.pic ? `<img class="qpic" src="${q.pic}" alt="問題${i+1}の絵">` : ""}
+    <div class="cb-opts" role="radiogroup">${q.ch.map((c,k) => `<button type="button" class="cb-opt${st.ans[i]===k+1?" sel":""}" role="radio" aria-checked="${st.ans[i]===k+1}" data-k="${k+1}">${tc(c)}</button>`).join("")}</div>
+    <div class="cb-tools"><button class="calcbtn" type="button" id="cOpen">🖩 電卓</button></div></div>`;
+  $("cOpen").onclick = openCalc;
+  $("cbMain").querySelectorAll(".cb-opt").forEach(b => b.onclick = () => { const v = +b.dataset.k; st.ans[i] = st.ans[i]===v ? 0 : v; put("mrun", st); cbDraw(); });
+  $("cbFlag").classList.toggle("on", !!st.flag[i]);
+  $("cbPrev").disabled = i === 0; $("cbNext").disabled = i === 39;
+}
+function modal(msg, btns){
+  document.querySelectorAll(".modal").forEach(x => x.remove());
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="box" role="dialog" aria-modal="true"><p>${msg}</p><div class="row">${btns.map((b,i) => `<button type="button" class="${b.pri?"pri":""}" data-i="${i}">${b.t}</button>`).join("")}</div></div>`;
+  document.body.appendChild(m);
+  m.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { m.remove(); btns[+b.dataset.i].f && btns[+b.dataset.i].f(); });
+  m.querySelector(".pri") && m.querySelector(".pri").focus();
+}
+function askEnd(){
+  const st = MK.st, un = st.ans.some(v => !v), fl = st.flag.some(Boolean);
+  const msg = un && fl ? "未解答の設問と後で見直す設定の設問があります。本当に終了しますか？" : un ? "未解答の設問があります。終了してもよろしいですか？" : fl ? "後で見直す設定の設問があります。本当に終了しますか？" : "本当に終了しますか？";
+  modal(msg + `<span class="idt">${un ? "Ada soal yang belum dijawab. " : ""}${fl ? "Ada soal bertanda bendera. " : ""}Selesai?</span>`, [
+    {t:"キャンセル"},
+    {t:"終了する", pri:true, f:() => modal(`終了すると戻ることはできなくなります。<span class="idt">Setelah selesai, tidak bisa kembali.</span>`, [{t:"キャンセル"}, {t:"終了する", pri:true, f:mockFinish}])}]);
+}
+function timeUp(){ modal(`制限時間に達しましたので、終了します。<span class="idt">Waktu habis. Ujian selesai.</span>`, [{t:"次へ", pri:true, f:mockFinish}]); }
+function mockScore(D, ans){
+  const s = {}; let total = 0;
+  D.questions.forEach((q,i) => { const o = s[q.sec] = s[q.sec] || {ok:0, n:0, pt:0, max:0}; o.n++; o.max += q.pts; if(ans[i]===q.a){ o.ok++; o.pt += q.pts; total += q.pts; } });
+  const sum = ks => ks.reduce((a,k) => a + (s[k] ? s[k].pt : 0), 0);
+  return {sec:s, score:total, kaku:sum(["K食","K安"]), jitsu:sum(["J食","P","J安"]), wrong:D.questions.filter((q,i) => ans[i]!==q.a).length};
+}
+function mockFinish(){
+  const {D, meta, st} = MK, sc = mockScore(D, st.ans);
+  D.questions.forEach((q,i) => { const qq = {...q, src:meta.id}; if(st.ans[i]===q.a) noteDel(q.id); else noteAdd(qq); });
+  const r = rec("m:" + meta.id, {attempts:0, best:0});
+  const last = {at:Date.now(), score:sc.score, kaku:sc.kaku, jitsu:sc.jitsu, ans:st.ans.slice(), attempt:r.attempts+1, sec:Object.fromEntries(Object.entries(sc.sec).map(([k,v]) => [k, v.pt]))};
+  put("m:" + meta.id, {attempts:r.attempts+1, best:Math.max(r.best, sc.score), last});
+  store.del(K("mrun"));
+  closeCBT(); history.replaceState(null, "", "?m=" + meta.id);
+  mockResult(D, meta, st.ans, last, false);
+}
+function mockResult(D, meta, ans, last, old){
+  hideNav();
+  const sc = mockScore(D, ans), pass = sc.score >= PASSPT;
+  const qs = D.questions.map(q => ({...q, src:meta.id})), wrong = qs.filter((q,i) => ans[i]!==q.a);
+  RES = {kind:"mock", title:`模擬試験 第${meta.no}回`, ok:40-sc.wrong, n:40, score:sc.score, pass, kaku:sc.kaku, jitsu:sc.jitsu, sec:sc.sec, attempt:last.attempt, at:last.at, qs, ans};
+  $("ttl").innerHTML = `模試 第${meta.no}回　結果`;
+  const bar = (label, o) => `<div><span>${label}</span><i><b style="width:${Math.round(o.pt/o.max*100)}%"></b></i><span>${o.pt}/${o.max}点</span></div>`;
+  $("app").innerHTML = `<button class="back" id="back">‹ もどる${ID("Kembali")}</button>
+    <h1>${RB(meta.title)}　結果</h1>
+    <div class="card">
+      <div class="score">${sc.score}<small> / 150点</small></div>${ID(`Nilai ${sc.score} dari 150 · ${fmtDate(last.at)} · percobaan ke-${last.attempt}`)}
+      <div class="verdict ${pass?"pass":"fail"}">${pass?"合格":"不合格"}<small>${pass?"LULUS":"TIDAK LULUS"}　・　合格ライン 98点（65%）／ Batas lulus 98</small></div>
+      <div class="bars">
+        <div><span><b>学科</b> Teori</span><i><b style="width:${sc.kaku}%"></b></i><span><b>${sc.kaku}</b>/100点</span></div>
+        <div><span><b>実技</b> Praktik</span><i><b style="width:${sc.jitsu*2}%"></b></i><span><b>${sc.jitsu}</b>/50点</span></div>
+      </div>
+      <details class="more"><summary>くわしい点数${ID("Rincian nilai")}</summary><div class="bars" style="margin-top:8px">${Object.keys(SECL).map(k => sc.sec[k] ? bar(SECL[k], sc.sec[k]) : "").join("")}</div></details>
+      <p style="margin:0;color:var(--ink);font-weight:700">まちがえた問題：${sc.wrong}問。${sc.wrong ? "ノートに入りました。全部正解するまでやり直しましょう。" : "全部正解です！"}${ID(sc.wrong ? `Soal salah: ${sc.wrong}. Sudah masuk ke catatan. Ulangi sampai benar semua.` : "Semua benar!")}</p>
+      <div class="btnrow">${wrong.length ? `<button class="btn" id="again">まちがえた ${wrong.length}問を もう一度${ID("Ulangi soal yang salah")}</button>` : ""}
+        <label class="field" for="rnm">なまえ（画像に出ます）${ID("Nama (muncul di gambar)")}<input id="rnm" autocomplete="name" value="${esc(NAME())}"></label>
+        <button class="btn ghost" id="dlRes">⬇ 結果の画像を保存${ID("Simpan gambar hasil")}</button>
+        ${wrong.length ? `<button class="btn ghost" id="dlNote">⬇ まちがえた問題を画像で保存${ID("Simpan soal yang salah sebagai gambar")}</button>` : ""}</div>
+      <div class="pv" id="pv"></div></div>
+    <h2>答え合わせ${ID("Pembahasan")}</h2>
+    <div class="ltabs" style="margin-bottom:10px"><button type="button" aria-pressed="${wrong.length?"true":"false"}" data-f="w">まちがえた問題だけ</button><button type="button" aria-pressed="${wrong.length?"false":"true"}" data-f="a">全部</button></div>
+    ${TAP}<div id="rvList"></div>`;
+  const list = f => { $("rvList").innerHTML = qs.map((q,i) => f==="w" && ans[i]===q.a ? "" : reviewHTML(q, ans[i], i+1, `<span>${SECL[q.sec]}・${q.pts}点</span>`)).join(""); };
+  list(wrong.length ? "w" : "a");
+  $("app").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { $("app").querySelectorAll("[data-f]").forEach(x => x.setAttribute("aria-pressed", x===b)); list(b.dataset.f); });
+  $("back").onclick = () => go("");
+  const saveName = () => store.set("foodName", $("rnm").value.trim());
+  $("rnm").onchange = saveName;
+  if($("again")) $("again").onclick = () => practice({title:`模試 第${meta.no}回　やり直し`, qs:shuffle(wrong.map(shufQ)), back:() => go("m=" + meta.id)});
+  $("dlRes").onclick = async () => { saveName(); showImages([await drawResult()], "result"); };
+  if($("dlNote")) $("dlNote").onclick = async () => { saveName(); showImages(await drawNote(wrong, ans && qs.map((q,i)=>ans[i])), "wrong"); };
+  window.scrollTo(0,0);
+}
+
+/* ---------- 電卓（動かせる） ---------- */
+function openCalc(){
+  if($("calc")) return;
+  const c = document.createElement("div"); c.className = "calc"; c.id = "calc";
+  c.innerHTML = `<div class="ch" id="calcH"><span>電卓</span><button type="button" id="calcX" aria-label="閉じる">✕</button></div>
+    <div class="cd"><small id="calcS"></small><span id="calcD">0</span></div>
+    <div class="ck">${["C","CE","←","÷","7","8","9","×","4","5","6","−","1","2","3","+","0","00",".","="].map(k => `<button type="button" class="${"÷×−+".includes(k)?"op":k==="="?"eq":""}" data-c="${k}">${k}</button>`).join("")}</div>`;
+  document.body.appendChild(c); document.body.classList.add("calcon");
+  CALC = {cur:"0", acc:null, op:null, fresh:true};
+  $("calcX").onclick = closeCalc;
+  c.querySelectorAll("[data-c]").forEach(b => b.onclick = () => calcKey(b.dataset.c));
+  /* ドラッグで動かす（PC） */
+  const h = $("calcH"); let sx, sy, ox, oy;
+  h.onpointerdown = e => { if(e.target.id === "calcX" || innerWidth <= 760) return; sx = e.clientX; sy = e.clientY; const r = c.getBoundingClientRect(); ox = r.left; oy = r.top; h.setPointerCapture(e.pointerId);
+    h.onpointermove = ev => { c.style.left = Math.max(0, Math.min(innerWidth-60, ox + ev.clientX - sx)) + "px"; c.style.top = Math.max(0, Math.min(innerHeight-40, oy + ev.clientY - sy)) + "px"; c.style.right = "auto"; };
+    h.onpointerup = () => { h.onpointermove = null; }; };
+}
+function closeCalc(){ const c = $("calc"); if(c) c.remove(); document.body.classList.remove("calcon"); }
+function calcKey(k){
+  const C = CALC, num = s => parseFloat(s), show = () => { $("calcD").textContent = fmtN(C.cur); $("calcS").textContent = C.acc != null && C.op ? `${fmtN(String(C.acc))} ${C.op}` : ""; };
+  const apply = (a, b, op) => op==="+" ? a+b : op==="−" ? a-b : op==="×" ? a*b : op==="÷" ? (b===0 ? NaN : a/b) : b;
+  if(/^\d+$/.test(k)){ if(C.fresh || C.cur === "0") C.cur = k === "00" ? "0" : k; else if(C.cur.replace(/[-.]/g,"").length < 12) C.cur += k; C.fresh = false; }
+  else if(k === "."){ if(C.fresh){ C.cur = "0."; C.fresh = false; } else if(!C.cur.includes(".")) C.cur += "."; }
+  else if(k === "←"){ if(!C.fresh){ C.cur = C.cur.length > 1 ? C.cur.slice(0,-1) : "0"; } }
+  else if(k === "CE"){ C.cur = "0"; C.fresh = true; }
+  else if(k === "C"){ Object.assign(C, {cur:"0", acc:null, op:null, fresh:true}); }
+  else if("÷×−+".includes(k)){ if(C.acc != null && C.op && !C.fresh) C.acc = apply(C.acc, num(C.cur), C.op); else if(C.acc == null || !C.op) C.acc = num(C.cur); C.op = k; C.fresh = true; C.cur = String(roundN(C.acc)); }
+  else if(k === "="){ if(C.op && C.acc != null){ C.cur = String(roundN(apply(C.acc, num(C.cur), C.op))); C.acc = null; C.op = null; C.fresh = true; } }
+  show();
+}
+const roundN = x => Math.round(x * 1e10) / 1e10;
+const fmtN = s => { if(s === "NaN" || s === "Infinity") return "エラー"; const [a, b] = String(s).split("."); const neg = a.startsWith("-"); const ia = (neg ? a.slice(1) : a).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (neg?"-":"") + ia + (b != null ? "." + b : ""); };
+
+/* ---------- 画像（PNG） ---------- */
+let RES = null;
+const CG = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif';
+const W = 1080, MAXH = 4200;
+const who = () => (NAME() || "No name") + (SID ? `（${SID}）` : "");
+function stamp(){ const d = new Date(); return {txt:fmtDate(d), file:`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`}; }
+function fileName(){ return (NAME()||"").normalize("NFKD").replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"") || SID || "NoName"; }
+function canvas(h){ const c = document.createElement("canvas"); c.width = W; c.height = h; const g = c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,h); g.textBaseline="alphabetic"; return [c,g]; }
+async function fontsReady(){ try{ await document.fonts.load(`700 30px ${CG}`); await document.fonts.ready; }catch(e){} }
+const plainTxt = s => NOGL(String(s)).replace(/\{([^{}|]+)\|[^{}|]+\}/g, "$1");
+/* ルビつきの文字を 画像に書く：{漢字|よみ} を こまかく分けて、よみを上に小さく */
+function toks(s){
+  const out = []; const re = /\{([^{}|]+)\|([^{}|]+)\}/g; let m, last = 0; s = NOGL(String(s)).replace(/<[^>]+>/g, "");
+  while((m = re.exec(s))){ for(const ch of Array.from(s.slice(last, m.index))) out.push({t:ch}); out.push({t:m[1], r:m[2]}); last = re.lastIndex; }
+  for(const ch of Array.from(s.slice(last))) out.push({t:ch});
+  return out;
+}
+function layout(g, s, size, maxW, weight=400){
+  const lines = []; let line = [], w = 0;
+  g.font = `${weight} ${size}px ${CG}`; const bw = t => g.measureText(t).width;
+  const rw = t => { g.font = `400 ${size*0.45}px ${CG}`; const x = g.measureText(t).width*0.9; g.font = `${weight} ${size}px ${CG}`; return x; };
+  toks(s).forEach(tk => {
+    if(tk.t === "\n"){ lines.push(line); line = []; w = 0; return; }
+    const tw = Math.max(bw(tk.t), tk.r ? rw(tk.r) : 0);
+    if(w + tw > maxW && line.length && !/^[。、，．）」』,.!?！？]$/.test(tk.t)){ lines.push(line); line = []; w = 0; }
+    line.push({...tk, w:tw}); w += tw;
+  });
+  lines.push(line);
+  return {lines, size, weight, h:lines.length * size * 1.85};
+}
+function drawLayout(g, L, x, y, color){
+  L.lines.forEach((line, li) => {
+    let xx = x; const by = y + li * L.size * 1.85 + L.size * 1.4;
+    line.forEach(tk => {
+      g.fillStyle = color; g.font = `${L.weight} ${L.size}px ${CG}`; g.textAlign = "center"; g.fillText(tk.t, xx + tk.w/2, by);
+      if(tk.r){ g.font = `400 ${L.size*0.45}px ${CG}`; g.fillText(tk.r, xx + tk.w/2, by - L.size*0.95); }
+      xx += tk.w;
+    });
+    g.textAlign = "left";
+  });
+}
+function head(g, title, sub, extra){
+  g.fillStyle="#1c2125"; g.font=`700 40px ${CG}`; g.fillText(title, 64, 100);
+  g.fillStyle="#5b646c"; g.font=`400 24px ${CG}`; g.fillText(sub, 64, 140);
+  g.fillStyle="#1c2125"; g.font=`700 34px ${CG}`; g.fillText(who(), 64, 196);
+  g.fillStyle="#5b646c"; g.font=`400 26px ${CG}`; g.fillText((extra && extra.date ? fmtDate(extra.date) : stamp().txt) + (extra && extra.txt ? "　" + extra.txt : ""), 64, 238);
+}
+async function drawResult(){
+  await fontsReady();
+  const R = RES, mock = R.kind === "mock";
+  const top = 330, rows = Math.ceil(R.n / 10), gridTop = top + (mock ? 330 : 130), H = gridTop + rows * 96 + 130;
+  const [c, g] = canvas(H);
+  g.strokeStyle="#2d5a3d"; g.lineWidth=4; g.strokeRect(24,24,W-48,H-48);
+  head(g, `食品製造　${R.title}　結果`, mock ? "特定技能1号「飲食料品製造業」模擬試験（IJFA オリジナル）" : plainTxt(R.sub), {date:R.at, txt:`受験 ${R.attempt}回目`});
+  g.textAlign = "right"; g.fillStyle = "#1c2125"; g.font = `700 96px ${CG}`;
+  g.fillText(mock ? String(R.score) : String(R.ok), W - 190, 246);
+  g.textAlign = "left"; g.fillStyle = "#5b646c"; g.font = `400 32px ${CG}`; g.fillText(mock ? " / 150点" : ` / ${R.n}問`, W - 186, 246);
+  g.fillStyle = R.pass ? "#2e7a4e" : "#b3261e"; g.font = `700 40px ${CG}`; const vt = R.pass ? "合格" : (mock ? "不合格" : "もう少し"); const vw = g.measureText(vt).width; g.fillText(vt, W - 420, 304);
+  g.font = `400 20px ${CG}`; g.fillText(mock ? "（合格は98点以上）" : "（合格は8問以上）", W - 420 + vw + 12, 302);
+  g.fillStyle = "#2d5a3d"; g.fillRect(56, top, W-112, 3);
+  if(mock){
+    const bar = (y, label, pt, max) => { g.fillStyle="#1c2125"; g.font=`700 30px ${CG}`; g.fillText(label, 64, y);
+      g.fillStyle="#e4e8e5"; g.fillRect(330, y-22, 480, 20); g.fillStyle="#2d5a3d"; g.fillRect(330, y-22, Math.round(480*pt/max), 20);
+      g.fillStyle="#1c2125"; g.textAlign="right"; g.fillText(`${pt} / ${max}点`, W-64, y); g.textAlign="left"; };
+    bar(top+64, "学科（30問）", R.kaku, 100); bar(top+124, "実技（10問）", R.jitsu, 50);
+    let y = top + 184; g.font = `400 22px ${CG}`; g.fillStyle = "#5b646c";
+    Object.keys(SECL).forEach((k, i) => { const o = R.sec[k]; if(!o) return; g.fillText(`${SECL[k]}　${o.ok}/${o.n}問（${o.pt}点）`, 64 + (i%2)*500, y + Math.floor(i/2)*34); });
+    g.fillStyle = "#b3261e"; g.font = `700 28px ${CG}`; g.fillText(`まちがえた問題：${R.n - R.ok}問`, 64, top + 300);
+  } else {
+    g.fillStyle = "#b3261e"; g.font = `700 28px ${CG}`; g.fillText(`まちがえた問題：${R.n - R.ok}問`, 64, top + 70);
+  }
+  /* ○×の表 */
+  R.qs.forEach((q, i) => {
+    const col = i % 10, row = Math.floor(i / 10), x = 64 + col * 95.2, y = gridTop + row * 96, good = R.ans[i] === q.a;
+    g.fillStyle = good ? "#e3f1e8" : "#f8e2e0"; g.fillRect(x, y, 88, 84);
+    g.fillStyle = "#5b646c"; g.font = `400 20px ${CG}`; g.fillText(String(i+1), x + 8, y + 26);
+    g.fillStyle = good ? "#2e7a4e" : "#b3261e"; g.font = `700 40px ${CG}`; g.textAlign = "center"; g.fillText(good ? "○" : "×", x + 44, y + 70); g.textAlign = "left";
+  });
+  g.fillStyle="#5b646c"; g.font=`400 22px ${CG}`; g.fillText("IJFA トレーニングセンター　食品製造 試験対策（オリジナル問題）", 64, H-52);
+  return c;
+}
+function loadImg(src){ return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; }); }
+async function drawNote(qs, mes){
+  await fontsReady();
+  const [, m] = canvas(10), maxW = W - 160;
+  const label = q => q.src.startsWith("u") ? `ユニット${+q.src.slice(1)}` : `模試 第${+q.src.slice(1)}回 問題${+q.id.slice(-2)}`;
+  const blocks = [];
+  for(const q of qs){
+    const parts = [];
+    m.font = `700 22px ${CG}`; parts.push({kind:"t", t:label(q), font:`700 22px ${CG}`, color:"#5b646c", h:36});
+    if(q.pic){ const im = await loadImg(q.pic); if(im){ const w = 420, h = Math.round(im.height * w / im.width); parts.push({kind:"img", im, w, h:h + 14}); } }
+    parts.push({kind:"L", L:layout(m, q.q, 30, maxW), color:"#1c2125"});
+    q.ch.forEach((c, j) => { const L = layout(m, (j+1===q.a ? "○ " : "　 ") + c, 27, maxW - 20, j+1===q.a ? 700 : 400); parts.push({kind:"L", L, color: j+1===q.a ? "#2e7a4e" : "#1c2125", dx:20}); });
+    parts.push({kind:"gap", h:8});
+    parts.push({kind:"L", L:layout(m, q.ex, 24, maxW), color:"#1c2125"});
+    m.font = `400 22px ${CG}`; const idl = []; { let line = ""; for(const w of String(q.ex_id).split(" ")){ if(m.measureText(line + " " + w).width > maxW && line){ idl.push(line); line = w; } else line = line ? line + " " + w : w; } idl.push(line); }
+    idl.forEach(t => parts.push({kind:"t", t, font:`400 22px ${CG}`, color:"#1d5fa8", h:34}));
+    const h = parts.reduce((a, p) => a + (p.kind === "L" ? p.L.h : p.h), 0) + 50;
+    blocks.push({parts, h});
+  }
+  const pages = []; let cur = [], hh = 0, HEAD = 290, FOOT = 90;
+  blocks.forEach(b => { if(cur.length && HEAD + hh + b.h + FOOT > MAXH){ pages.push(cur); cur = []; hh = 0; } cur.push(b); hh += b.h; });
+  if(cur.length) pages.push(cur);
+  return pages.map((pg, pi) => {
+    const H = HEAD + pg.reduce((a,b)=>a+b.h,0) + FOOT;
+    const [c, g] = canvas(H);
+    g.strokeStyle="#2d5a3d"; g.lineWidth=4; g.strokeRect(24,24,W-48,H-48);
+    head(g, "まちがえた問題　食品製造", `Soal yang salah · ${qs.length}問${pages.length>1?`（${pi+1}/${pages.length}枚目）`:""}`);
+    let y = HEAD;
+    pg.forEach(b => {
+      g.fillStyle="#d5dad6"; g.fillRect(56, y-10, W-112, 2);
+      let yy = y + 14;
+      b.parts.forEach(p => {
+        if(p.kind === "t"){ g.font = p.font; g.fillStyle = p.color; g.fillText(p.t, 80, yy + p.h*0.7); yy += p.h; }
+        else if(p.kind === "img"){ g.drawImage(p.im, 80, yy, p.w, p.h - 14); yy += p.h; }
+        else if(p.kind === "L"){ drawLayout(g, p.L, 80 + (p.dx||0), yy, p.color); yy += p.L.h; }
+        else yy += p.h;
+      });
+      y += b.h;
+    });
+    g.fillStyle="#5b646c"; g.font=`400 22px ${CG}`; g.fillText("IJFA トレーニングセンター　食品製造 試験対策", 64, H-50);
+    return c;
+  });
+}
+function showImages(cs, kind){
+  const box = $("pv"); if(!box) return;
+  const base = `food_${RES && kind !== "note" ? RES.title.replace(/\s+/g,"").replace(/[^\w一-龥ぁ-んァ-ン]/g,"") : "note"}_${kind}_${fileName()}_${stamp().file}`;
+  box.innerHTML = cs.map((c,i) => `<img alt="画像 ${i+1}" src="${c.toDataURL("image/png")}"><button class="btn small ghost" data-dl="${i}">⬇ ${cs.length>1?`${i+1}枚目を `:""}もう一度保存${ID("Simpan lagi")}</button>`).join("") +
+    `<p class="lead" style="margin:0">保存できないときは、画像を長おしして保存してください。${ID("Kalau tidak tersimpan, tekan lama gambarnya lalu simpan.")}</p>`;
+  const save = i => { const a = document.createElement("a"); a.href = cs[i].toDataURL("image/png"); a.download = `${base}${cs.length>1?`_${i+1}`:""}.png`; document.body.appendChild(a); a.click(); a.remove(); };
+  box.querySelectorAll("[data-dl]").forEach(b => b.onclick = () => save(+b.dataset.dl));
+  save(0);
+  box.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+/* 文字の大きさ */
+(function(){
+  const Z = [1, 1.15, 1.3]; let z = store.get("foodZoom", 1); if(!Z.includes(z)) z = 1;
+  const apply = v => { document.querySelector("main").style.zoom = v; $("zoom").textContent = v>1 ? `あ ${Math.round(v*100)}%` : "あ＋"; };
+  apply(z);
+  $("zoom").onclick = () => { z = Z[(Z.indexOf(z)+1)%Z.length]; store.set("foodZoom", z); apply(z); };
+})();
+boot();
+</script>
+</body>
+</html>

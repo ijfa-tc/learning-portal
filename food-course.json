@@ -1,0 +1,107 @@
+{
+ "version": "202612012029",
+ "units": [
+  {
+   "id": "u01",
+   "no": 1,
+   "title": "{食品|しょくひん}{衛生|えいせい}の{基本|きほん}・{危害要因|きがいよういん}（{物理|ぶつり}・{化学|かがく}）",
+   "title_id": "Dasar higiene pangan & bahaya (fisik, kimia)",
+   "nw": 11,
+   "nq": 15
+  },
+  {
+   "id": "u02",
+   "no": 2,
+   "title": "{生物的|せいぶつてき}{危害要因|きがいよういん}（{細菌|さいきん}・ウイルス・{食中毒|しょくちゅうどく}{予防|よぼう}）",
+   "title_id": "Bahaya biologis (bakteri, virus, pencegahan keracunan)",
+   "nw": 13,
+   "nq": 22
+  },
+  {
+   "id": "u03",
+   "no": 3,
+   "title": "5S・{施設|しせつ}・{設備|せつび}・{器具|きぐ}の{衛生|えいせい}{管理|かんり}",
+   "title_id": "5S & higiene fasilitas, peralatan, alat",
+   "nw": 11,
+   "nq": 15
+  },
+  {
+   "id": "u04",
+   "no": 4,
+   "title": "{作業者|さぎょうしゃ}の{衛生|えいせい}{管理|かんり}",
+   "title_id": "Higiene pekerja",
+   "nw": 12,
+   "nq": 20
+  },
+  {
+   "id": "u05",
+   "no": 5,
+   "title": "{原材料|げんざいりょう}・{食品|しょくひん}の{衛生|えいせい}{管理|かんり}",
+   "title_id": "Higiene bahan baku & makanan",
+   "nw": 13,
+   "nq": 20
+  },
+  {
+   "id": "u06",
+   "no": 6,
+   "title": "HACCPによる{衛生|えいせい}{管理|かんり}",
+   "title_id": "Manajemen higiene dengan HACCP",
+   "nw": 10,
+   "nq": 22
+  },
+  {
+   "id": "u07",
+   "no": 7,
+   "title": "{労働|ろうどう}{災害|さいがい}をなくすために{守|まも}ること",
+   "title_id": "Aturan untuk mencegah kecelakaan kerja",
+   "nw": 12,
+   "nq": 15
+  },
+  {
+   "id": "u08",
+   "no": 8,
+   "title": "{異常|いじょう}{時|じ}の{対応|たいおう}・ヒヤリハット・KYT",
+   "title_id": "Penanganan keadaan darurat, near miss, KYT",
+   "nw": 8,
+   "nq": 12
+  },
+  {
+   "id": "u09",
+   "no": 9,
+   "title": "{主|おも}な{労働|ろうどう}{災害|さいがい}8{種類|しゅるい}と{予防|よぼう}・{安全|あんぜん}{標識|ひょうしき}",
+   "title_id": "8 jenis kecelakaan kerja, pencegahan & rambu keselamatan",
+   "nw": 12,
+   "nq": 18
+  },
+  {
+   "id": "u10",
+   "no": 10,
+   "title": "{計算|けいさん}トレーニング",
+   "title_id": "Latihan berhitung (perencanaan kerja)",
+   "nw": 0,
+   "nq": 10
+  }
+ ],
+ "mocks": [
+  {
+   "id": "m01",
+   "no": 1,
+   "title": "{模擬|もぎ}{試験|しけん}{第|だい}1{回|かい}"
+  },
+  {
+   "id": "m02",
+   "no": 2,
+   "title": "{模擬|もぎ}{試験|しけん}{第|だい}2{回|かい}"
+  },
+  {
+   "id": "m03",
+   "no": 3,
+   "title": "{模擬|もぎ}{試験|しけん}{第|だい}3{回|かい}"
+  },
+  {
+   "id": "m04",
+   "no": 4,
+   "title": "{模擬|もぎ}{試験|しけん}{第|だい}4{回|かい}（{仕上|しあ}げ・{少|すこ}し{難|むずか}しめ）"
+  }
+ ]
+}

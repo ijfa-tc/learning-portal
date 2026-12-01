@@ -1,0 +1,66 @@
+{
+ "reading": [
+  {
+   "ja": "{正|ただ}しいものはどれですか",
+   "id": "yang benar"
+  },
+  {
+   "ja": "{適切|てきせつ}なものはどれですか",
+   "id": "yang tepat / sesuai"
+  },
+  {
+   "ja": "{適切|てきせつ}でないものはどれですか",
+   "id": "yang TIDAK tepat"
+  },
+  {
+   "ja": "{正|ただ}しくないものはどれですか",
+   "id": "yang TIDAK benar"
+  },
+  {
+   "ja": "まちがっているものはどれですか",
+   "id": "yang salah"
+  },
+  {
+   "ja": "〜しなければいけません",
+   "id": "harus ~"
+  },
+  {
+   "ja": "〜してはいけません",
+   "id": "tidak boleh ~"
+  },
+  {
+   "ja": "〜しなくてもよい",
+   "id": "tidak perlu ~"
+  },
+  {
+   "ja": "{必|かなら}ず〜する",
+   "id": "pasti / wajib ~"
+  },
+  {
+   "ja": "{絶対|ぜったい}に〜しない",
+   "id": "sama sekali tidak ~"
+  },
+  {
+   "ja": "〜{以上|いじょう}",
+   "id": "~ atau lebih (≥)"
+  },
+  {
+   "ja": "〜{以下|いか}",
+   "id": "~ atau kurang (≤)"
+  },
+  {
+   "ja": "〜{以内|いない}",
+   "id": "dalam waktu ~"
+  },
+  {
+   "ja": "〜の{前|まえ}／〜のあと",
+   "id": "sebelum ~ / setelah ~"
+  },
+  {
+   "ja": "〜のとき",
+   "id": "saat ~"
+  }
+ ],
+ "note": "「[ない||tidak]」「[でない||bukan]」「[まちがっている||salah]」が{入|はい}っている{問題|もんだい}は、[{答|こた}えが{反対|はんたい}||jawabannya kebalikan]になります。[{最後|さいご}まで||sampai akhir]よく{読|よ}みましょう。",
+ "note_id": "Hati-hati dengan soal yang memakai 'tidak / bukan / salah'. Baca sampai akhir."
+}
