@@ -47,6 +47,10 @@
  *                                   生徒は、その期に先生が指定している課だけ（指定外は not_assigned）。「受験ログ」に毎回1行、
  *                                   「結果」シートには1回目だけ1行（フォームID＝WEB:minna-L05）→ 自動取り込みがクラス管理へ。
  *                                   先生キーのときは採点だけ（どこにも記録しない。確認用）
+ *   POST action=jsubmit k=生徒キー（または先生キー） aid=受験の番号 r={JFT練習の結果}
+ *                                → JFT-Basic 練習テスト（https://ijfa-tc.github.io/jft/）の模擬試験・ミニ試験の結果を「受験ログ」に1行（2026-12-07〜）。
+ *                                   採点はJFTのページ側（正解はページに入っている練習用）。「結果」シート・クラス管理には書かない。
+ *                                   何回目かを数え、1回目は「1回目」、2回目からは「練習」。先生キーのときは記録しない
  *   ※ 先生キー：先生がGoogleでログインしたときに1つ作る合鍵（1年有効）。スクリプト プロパティに「印（ハッシュ）」だけ保存。
  *     使うたびに「先生」シートで、いまも有効な先生か確かめる（シートで有効を外せば、すぐ使えなくなる）
  *
@@ -128,7 +132,7 @@ function doPost(e) {
   const api = { feedback: saveFeedback_, tassign: assignView_, tsave: assignSave_, tlogout: teacherLogout_,
                 slogin: studentLogin_, scheck: studentCheck_, spw: studentPassword_, slogout: studentLogout_,
                 tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_,
-                msubmit: minnaSubmit_ }[p.action];
+                msubmit: minnaSubmit_, jsubmit: jftSubmit_ }[p.action];
   if (api) {
     let out;
     try { out = api(p); }
@@ -773,6 +777,63 @@ function testMinna() {
     k.slots.forEach(vs => { const sec = MINNA_SEC[vs[0].sec]; max[sec] = (max[sec] || 0) + 1; });
     console.log(minnaTestName_(t) + '　' + JSON.stringify(max) + '　版 ' + k.ver);
   });
+}
+
+// =====================================================================
+// JFT-Basic 練習テスト：結果の記録（2026-12-07〜）
+// JFTのページが採点した結果を、受験ログに1行足すだけ（結果シート・クラス管理には書かない）。
+// r = { mode: exam/mini, set: A/B/R, ver, sec, est(目安の点), per:[{k,ok,n}], items:[[問題ID, 1/0/-1], …] }
+// =====================================================================
+const JFT_SEC = { moji: '文字と語彙', kai: '会話と表現', cho: '聴解', dok: '読解' };
+function jftSubmit_(p) {
+  const st = studentFromKey_(p.k);
+  const teacher = st ? null : teacherFromKey_(p.k);
+  if (!st && !teacher) return { ok: false, reason: 'auth' };
+  const aid = str_(p.aid);
+  if (!/^[0-9a-f-]{36}$/i.test(aid)) return { ok: false, reason: 'aid' };
+  if (teacher) return { ok: true, teacher: true, attempt: 0, receipt: '' };   // 先生の確認は記録しない
+  const cache = CacheService.getScriptCache();
+  const again = cache.get('jsub_' + aid);
+  if (again) return JSON.parse(again);   // 同じ受験を2回送った → 前の答えを返す
+  let r;
+  try { r = JSON.parse(str_(p.r) || '{}'); } catch (e) { return { ok: false, reason: 'data' }; }
+  const mode = str_(r.mode), set = str_(r.set);
+  if (['exam', 'mini'].indexOf(mode) < 0 || (mode === 'exam' && ['A', 'B', 'R'].indexOf(set) < 0)) return { ok: false, reason: 'data' };
+  if (!Array.isArray(r.per) || !r.per.length || !Array.isArray(r.items)) return { ok: false, reason: 'data' };
+  let total = 0, max = 0;
+  const detail = [];
+  for (const x of r.per) {
+    const ok = Math.round(Number(x && x.ok)), n = Math.round(Number(x && x.n));
+    if (!JFT_SEC[x && x.k] || !(n >= 1 && n <= 200) || !(ok >= 0 && ok <= n)) return { ok: false, reason: 'data' };
+    total += ok; max += n; detail.push(JFT_SEC[x.k] + ' ' + ok + '/' + n);
+  }
+  const est = Number(r.est);
+  if (mode === 'exam' && est >= 10 && est <= 250) detail.push('目安 ' + Math.round(est) + '点');
+  const testId = 'jft-' + mode + (mode === 'exam' ? '-' + set : '');
+  const title = 'JFT-Basic 練習 ' + (mode === 'exam' ? '模擬試験 ' + set + 'セット' : 'ミニ試験');
+  const answers = r.items.map(a => (Array.isArray(a) ? a : []).map(x => [str_(x && x[0]).slice(0, 30), Number(x && x[1])]));
+  const s = st.student;
+  const receipt = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'MMdd-HHmm') + '-' + Utilities.getUuid().slice(0, 4).toUpperCase();
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let attempt = 1;
+  try {
+    const ss = SpreadsheetApp.getActive();
+    const log = ss.getSheetByName(ITEST_LOG) || ensure_(ss, ITEST_LOG,
+      ['受験日時', '生徒ID', '期生', '名前', 'テスト名', 'フォームID', '問題の版', '合計', '満点', '内訳', '何回目', '成績/練習', 'かかった秒', '受付番号', '解答']);
+    attempt = 1 + (log.getLastRow() > 1 ? log.getRange(2, 2, log.getLastRow() - 1, 5).getValues()
+      .filter(x => str_(x[0]) === s.id && str_(x[4]) === testId).length : 0);
+    log.appendRow([new Date(), s.id, s.cohortKey, s.name, title, testId, str_(r.ver).slice(0, 40),
+                   total, max, detail.join('、'), attempt, attempt === 1 ? '1回目' : '練習',
+                   Math.max(0, Math.round(Number(r.sec) || 0)), receipt, JSON.stringify(answers).slice(0, 40000)]);
+  } finally {
+    lock.releaseLock();
+  }
+  const out = { ok: true, receipt: receipt, attempt: attempt, total: total, max: max };
+  try { cache.put('jsub_' + aid, JSON.stringify(out), 21600); } catch (e) {}
+  console.log('JFT練習: ' + s.id + ' ' + title + ' ' + total + '/' + max + '（' + attempt + '回目）');
+  return out;
 }
 
 // ---- 先生の「パスワードを生年月日に戻す」 ----
