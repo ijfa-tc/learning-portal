@@ -41,6 +41,12 @@
  *                                → 採点して結果（点数・○×・正解）を返す。「受験ログ」に毎回1行。
  *                                   その生徒のそのテストが「IJFA テスト結果DB」の「結果」シートにまだなければ1行足す（＝1回目だけ成績）
  *                                   → 「IJFAテスト自動取り込み」がフォームの行と同じようにクラス管理へ書き込む
+ *   POST action=msubmit k=生徒キー（または先生キー） t=L05 / M01 items=[{"s":わく,"v":A/B(0/1),"p":[選択肢のならび],"me":選んだ番号}] aid=受験の番号 sec=かかった秒
+ *                                → みんなの日本語テストを採点し、点数・○×・正解・解説を返す（2026-12-07〜）。
+ *                                   正解は「みんなの日本語 正解」シート（minna-key）にだけある。公開の minna-*.json には正解・解説を入れない。
+ *                                   生徒は、その期に先生が指定している課だけ（指定外は not_assigned）。「受験ログ」に毎回1行、
+ *                                   「結果」シートには1回目だけ1行（フォームID＝WEB:minna-L05）→ 自動取り込みがクラス管理へ。
+ *                                   先生キーのときは採点だけ（どこにも記録しない。確認用）
  *   ※ 先生キー：先生がGoogleでログインしたときに1つ作る合鍵（1年有効）。スクリプト プロパティに「印（ハッシュ）」だけ保存。
  *     使うたびに「先生」シートで、いまも有効な先生か確かめる（シートで有効を外せば、すぐ使えなくなる）
  *
@@ -77,6 +83,19 @@ const PW_ROUNDS = 100;                                                 // 印（
 const QDATA_ID = '1yd1WPsB17XoIr5z0f5xypd-ccPvmg8eMsFLADFLVclc';        // いろどりテスト 問題データ（正解はここだけ）
 const RESULT_DB_ID = '115cIwtL4yXfvWLrOEmkSYqREWFKExcSLkvw1uf-kclg';    // IJFA テスト結果DB（「結果」シートに1回目だけ足す）
 const ITEST_LOG = '受験ログ';                                           // ウェブ版テストの受験の記録（毎回1行）
+const MINNA_KEY_SHEET = 'minna-key';                                   // みんなの日本語の正解（このスプレッドシートの中。公開しない）
+const MINNA_SEC = { vocab: 'ことば', kanji: '漢字', grammar: '文法', read: '読解' };   // 結果DBの分類名（クラス管理の列名と同じ）
+// まとめテストの「結果」シートでのテスト名（クラス管理の列名と1文字でも違うと取り込めない。〜は U+301C）
+const MINNA_MATOME_NAME = {
+  M01: 'みんなの日本語 まとめ 1〜8課 テスト',
+  M02: 'みんなの日本語 まとめ 9〜17課 テスト',
+  M03: 'みんなの日本語 まとめ 18〜25課 テスト',
+  M04: 'みんなの日本語 N5段階 総合（1〜25課） テスト',
+  M05: 'みんなの日本語 まとめ 26〜33課 テスト',
+  M06: 'みんなの日本語 まとめ 34〜42課 テスト',
+  M07: 'みんなの日本語 まとめ 43〜50課 テスト',
+  M08: 'みんなの日本語 N4段階 総合（26〜50課） テスト'
+};
 const AUDIO_TAG_RE = /【([XY])(\d{2})-(\d{2})】/;                       // 問題文の【X05-01】＝音声 X05-01.mp3
 
 // =====================================================================
@@ -108,7 +127,8 @@ function doPost(e) {
   // ホームの意見フォーム・先生の「指定テストを選ぶ」画面から（ポータルが送ってくる）
   const api = { feedback: saveFeedback_, tassign: assignView_, tsave: assignSave_, tlogout: teacherLogout_,
                 slogin: studentLogin_, scheck: studentCheck_, spw: studentPassword_, slogout: studentLogout_,
-                tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_ }[p.action];
+                tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_,
+                msubmit: minnaSubmit_ }[p.action];
   if (api) {
     let out;
     try { out = api(p); }
@@ -636,6 +656,123 @@ function irodoriSubmit_(p) {
 function testIrodori() {
   const r = irodoriTest_('1-opn4dX_tkp9xXuUrTNBNbaGrLAffj-tSIfiXRDpk-g');
   console.log(r.ok ? r.title + ' 満点 ' + JSON.stringify(r.max) : JSON.stringify(r));
+}
+
+// =====================================================================
+// みんなの日本語テスト：採点と記録（2026-12-07〜）
+// 正解・解説は「minna-key」シート（A テスト / B わく / C AB / D 正解 / E 分類 / F 解説ja / G 解説idn / H 版）。
+// 公開の minna-Lxx.json は、選択肢をこのシートと同じ順番にまぜてあり、正解・解説は入っていない。
+// =====================================================================
+function minnaTestName_(t) {
+  return /^L/.test(t) ? 'みんなの日本語 ' + Number(t.slice(1)) + '課 テスト' : MINNA_MATOME_NAME[t];
+}
+// そのテストの正解表 { ver, slots: [ [ {a, sec, ja, idn}（A）, …（B） ], … ] }。10分だけ覚えておく
+function minnaKey_(t) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('mk_' + t);
+  if (hit) return JSON.parse(hit);
+  const sh = SpreadsheetApp.getActive().getSheetByName(MINNA_KEY_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const slots = [];
+  let ver = '';
+  sh.getRange(2, 1, sh.getLastRow() - 1, 8).getValues().forEach(r => {
+    if (str_(r[0]) !== t) return;
+    const s = Number(r[1]), v = Number(r[2]);
+    (slots[s] = slots[s] || [])[v] = { a: Number(r[3]), sec: str_(r[4]), ja: str_(r[5]), idn: str_(r[6]) };
+    ver = str_(r[7]);
+  });
+  if (!slots.length) return null;
+  const out = { ver: ver, slots: slots };
+  try { cache.put('mk_' + t, JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+function minnaSubmit_(p) {
+  const t = str_(p.t).toUpperCase();
+  if (!/^(L(0[1-9]|[1-4][0-9]|50)|M0[1-8])$/.test(t)) return { ok: false, reason: 'test' };
+  const st = studentFromKey_(p.k);
+  const teacher = st ? null : teacherFromKey_(p.k);
+  if (!st && !teacher) return { ok: false, reason: 'auth' };
+  const aid = str_(p.aid);
+  if (!/^[0-9a-f-]{36}$/i.test(aid)) return { ok: false, reason: 'aid' };
+  const cache = CacheService.getScriptCache();
+  const again = cache.get('msub_' + aid);
+  if (again) return JSON.parse(again);   // 同じ受験を2回送った（電波が悪くて送りなおした）→ 前の結果を返す
+  // 先生が指定している課だけ（いろどりと同じ。先生キーは確認用に全部）
+  if (st && (getPortal_(st.student.cohortKey).minna || []).indexOf(t) < 0) return { ok: false, reason: 'not_assigned' };
+  const key = minnaKey_(t);
+  if (!key) return { ok: false, reason: 'no_data' };
+  let given = [];
+  try { given = JSON.parse(str_(p.items) || '[]'); } catch (e) { return { ok: false, reason: 'items' }; }
+  if (!Array.isArray(given)) return { ok: false, reason: 'items' };
+
+  // 採点：わくごとに1問。出ていない わく・おかしな答えは まちがい（満点は いつも わくの数）
+  const score = {}, max = {}, seen = {}, items = [];
+  key.slots.forEach(vs => { const sec = MINNA_SEC[vs[0].sec]; max[sec] = (max[sec] || 0) + 1; score[sec] = score[sec] || 0; });
+  given.forEach(g => {
+    const s = Number(g && g.s), v = Number(g && g.v), me = Number(g && g.me) || 0;
+    if (!Number.isInteger(s) || !key.slots[s] || seen[s]) return;
+    const k = key.slots[s][v];
+    if (!k) return;
+    const perm = Array.isArray(g.p) ? g.p.map(Number) : [];
+    const n = 4;
+    if (perm.length !== n || perm.slice().sort().join() !== '0,1,2,3') return;
+    seen[s] = true;
+    const ok = me >= 1 && me <= n && perm[me - 1] === k.a - 1;
+    if (ok) score[MINNA_SEC[k.sec]]++;
+    items.push({ s: s, v: v, ok: ok, a: k.a, ja: k.ja, idn: k.idn });
+  });
+  const order = ['ことば', '漢字', '文法', '読解'].filter(x => max[x]);
+  const scoreO = {}, maxO = {};
+  let total = 0, maxTotal = 0;
+  order.forEach(x => { scoreO[x] = score[x]; maxO[x] = max[x]; total += score[x]; maxTotal += max[x]; });
+  const detail = order.map(x => x + ' ' + score[x] + '/' + max[x]);
+  const receipt = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'MMdd-HHmm') + '-' + Utilities.getUuid().slice(0, 4).toUpperCase();
+  const title = minnaTestName_(t);
+
+  let first = false, attempt = 0;
+  if (st) {
+    const s = st.student;
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      // 1回目だけ「結果」シートへ（取り込みがクラス管理に書く）
+      const res = SpreadsheetApp.openById(RESULT_DB_ID).getSheetByName('結果');
+      const done = res.getLastRow() > 1 && res.getRange(2, 3, res.getLastRow() - 1, 2).getValues()
+        .some(r => str_(r[0]) === title && str_(r[1]).toUpperCase() === s.id);
+      first = !done;
+      if (first) {
+        res.appendRow([new Date(), 'WEB:minna-' + t, title, s.id, s.name, total, maxTotal, detail.join('、'),
+                       JSON.stringify({ score: scoreO, max: maxO }), 'WEB_' + Utilities.getUuid()]);
+      }
+      // 受験ログ（毎回）
+      const ss = SpreadsheetApp.getActive();
+      const log = ss.getSheetByName(ITEST_LOG) || ensure_(ss, ITEST_LOG,
+        ['受験日時', '生徒ID', '期生', '名前', 'テスト名', 'フォームID', '問題の版', '合計', '満点', '内訳', '何回目', '成績/練習', 'かかった秒', '受付番号', '解答']);
+      attempt = 1 + (log.getLastRow() > 1 ? log.getRange(2, 2, log.getLastRow() - 1, 5).getValues()
+        .filter(r => str_(r[0]) === s.id && str_(r[4]) === 'minna-' + t).length : 0);
+      log.appendRow([new Date(), s.id, s.cohortKey, s.name, title, 'minna-' + t, key.ver,
+                     total, maxTotal, detail.join('、'), attempt, first ? '成績' : '練習',
+                     Math.max(0, Math.round(Number(p.sec) || 0)), receipt,
+                     JSON.stringify(given.map(g => [g.s, g.v, g.me])).slice(0, 40000)]);
+    } finally {
+      lock.releaseLock();
+    }
+    console.log('みんなの日本語: ' + s.id + ' ' + title + ' ' + total + '/' + maxTotal + (first ? '（成績）' : '（練習）'));
+  }
+  const out = { ok: true, receipt: receipt, total: total, max: maxTotal, first: first, attempt: attempt, teacher: !!teacher,
+                detail: order.map(x => ({ sec: x, score: score[x], max: max[x] })), items: items };
+  try { cache.put('msub_' + aid, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+// 動作確認用：正解シートが読めるか、テスト名・満点が合っているか（記録はしない）
+function testMinna() {
+  ['L05', 'M01', 'M04', 'M08'].forEach(t => {
+    const k = minnaKey_(t);
+    if (!k) { console.log(t + '：正解シートにありません'); return; }
+    const max = {};
+    k.slots.forEach(vs => { const sec = MINNA_SEC[vs[0].sec]; max[sec] = (max[sec] || 0) + 1; });
+    console.log(minnaTestName_(t) + '　' + JSON.stringify(max) + '　版 ' + k.ver);
+  });
 }
 
 // ---- 先生の「パスワードを生年月日に戻す」 ----

@@ -138,9 +138,11 @@ details.more summary{cursor:pointer;font-size:13px;color:var(--muted)}
 /* ====================================================================
    みんなの日本語 1〜50課 テスト（IJFA）
    ・データ：course.json（課の 一覧・いろどり対応）、L01.json〜（各課の 問題）
-   ・記録は この スマホの ブラウザに のこす（成績は 送らない）
-   ・結果と まちがえた 問題は PNG で 保存
-   ・このフォルダだけで 動く（ポータルの 外に コピーしても 動く）
+   ・2026-12-07〜：採点は GAS（ポータルAPI の action=msubmit）。公開の JSON には 正解・解説が ない
+     （選択肢は 正解データと 同じ 順番に まぜて ある）。送信すると 正解・解説が 返って くるので、
+     この スマホに おぼえて、答えあわせ・まちがえた 問題ノート・画像に 使う
+   ・成績は 1回目だけ（GASが「結果」シートに 書く）。2回目からは 練習（受験ログだけ）
+   ・ポータルに ログインした 生徒（生徒キー）だけ 受けられる。ポータルの 外（独立版）は 当面 止めて いる
    ==================================================================== */
 const $ = id => document.getElementById(id);
 const ID = t => `<span class="idt">${t}</span>`;
@@ -177,15 +179,37 @@ const store = {
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
-/* 記録：{ok, n, at, attempt, items:[{s:問題の わく, v:どの 問題, p:選択肢の ならび, me:こたえ, w:まちがい, f:あとで 正解}]} */
-const recOf = n => store.get("minnaRec2:" + lid(n), null);
-const saveRec = (n, r) => store.set("minnaRec2:" + lid(n), r);
+/* 記録：{ok, n, at, attempt, first, receipt, items:[{s:問題の わく, v:どの 問題, p:選択肢の ならび, me:こたえ, w:まちがい, f:あとで 正解}]}
+   ※ 2026-12-07 に 選択肢の 順番が かわったので、記録の 名前を minnaRec3 に した（前の 記録は 使わない） */
+const recOf = n => store.get("minnaRec3:" + lid(n), null);
+const saveRec = (n, r) => store.set("minnaRec3:" + lid(n), r);
+/* 正解・解説：送信したあと GAS から 返って きた ものだけ、この スマホに おぼえる。{ "わく:AB": {a, ja, idn} } */
+const KEYMEM = {};
+const keyOf = t => KEYMEM[t] || (KEYMEM[t] = store.get("minnaKey:" + t, {}));
+const rubyfy = s => String(s || "").replace(/\{([^{}|"\\]+)\|([^{}|"\\]+)\}/g, "<ruby>$1<rt>$2</rt></ruby>");
+function addKey(t, items){
+  const k = keyOf(t);
+  items.forEach(it => { k[it.s + ":" + it.v] = {a:it.a, ja:rubyfy(it.ja), idn:rubyfy(it.idn)}; });
+  store.set("minnaKey:" + t, k);
+}
+/* ポータルで ログイン中の 生徒・先生（app.js と 同じ 記録。パスワードは 入って いない） */
+function portalUser(){
+  try{ const s = JSON.parse(localStorage.getItem("ijfa_portal_student")); if(s && s.id && s.key && s.until > Date.now()) return {kind:"student", id:s.id, key:s.key}; }catch(e){}
+  try{ const t = JSON.parse(localStorage.getItem("ijfa_portal_teacher")); if(t && t.key && t.until > Date.now()) return {kind:"teacher", key:t.key}; }catch(e){}
+  return null;
+}
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => (Math.random()*16|0).toString(16)));
+/* 受けて いる とちゅうの テスト（読みこみなおしても つづきから。送信に 失敗しても 答えは のこる） */
+const draftOf = n => store.get("minnaDraft:" + lid(n), null);
+const saveDraft = () => { if(S.kind==="lesson" && S.aid) store.set("minnaDraft:" + lid(S.n), {aid:S.aid, started:S.started, ans:S.ans, qs:S.qs.map(q=>({s:q.s, v:q.v, p:q.p}))}); };
+const clearDraft = n => store.del("minnaDraft:" + lid(n));
 const wrongOf = r => r ? r.items.filter(it => it.w && !it.f) : [];
 const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
 /* わく s の 問題 v を、選択肢の ならび p で 作る */
 function makeQ(d, s, v, p){
-  const b = d.slots[s][v];
-  return {...b, ch:p.map(k=>b.ch[k]), a:p.indexOf(b.a-1)+1, L:d.lesson, s, v, p};
+  const b = d.slots[s][v], k = keyOf(d.id)[s + ":" + v];
+  /* a：正解の 番号（まだ 送信して いない 問題は 0 ＝ わからない） */
+  return {...b, ch:p.map(j=>b.ch[j]), a:k ? p.indexOf(k.a-1)+1 : 0, ja:k ? k.ja : "", idn:k ? k.idn : "", L:d.lesson, s, v, p};
 }
 /* 毎回 ちがう テストに する：
    ・わくごとに 同じ レベルの 問題（2つ以上）から 1つ えらぶ（前回と ちがう ものを 優先）
@@ -267,6 +291,12 @@ async function boot(){
   const pc = String(P.get("c") || "").trim().toUpperCase();
   if(!pid && /^[A-Z]{3}[0-9]{2}$/.test(pc)) store.set("minnaPreview", pc);
   else if(P.has("id")) store.del("minnaPreview");
+  /* ポータルの 外（独立版）は 当面 止める（採点が GAS に なったため） */
+  if(!GATED){
+    $("app").innerHTML = `<h1>みんなの日本語 テスト</h1><p class="lead">この テストは IJFA 学習ポータルから 受けて ください。${ID("Tes ini dikerjakan dari portal belajar IJFA.")}</p>
+      <p><a class="btn" href="https://ijfa-tc.github.io/learning-portal/">ポータルへ${ID("Ke portal")}</a></p>`;
+    return;
+  }
   await setupGate();
   route();
 }
@@ -317,7 +347,7 @@ function topPage(){
     </div>
     ${GATE_MSG ? `<p class="gate">${GATE_MSG}</p>` : ""}
     <div id="list"></div>
-    <p class="foot">試験運用版です。問題は IJFA トレーニングセンターの オリジナルです（教科書・問題集の 問題では ありません）。「N5段階・N4段階」は IJFAの めやすです。記録は この スマホの ブラウザに のこります。同じ 課を もう一度 すると、新しい 結果に かわります。</p>`;
+    <p class="foot">試験運用版です。問題は IJFA トレーニングセンターの オリジナルです（教科書・問題集の 問題では ありません）。「N5段階・N4段階」は IJFAの めやすです。成績に なるのは 1回目の 結果だけです。2回目からは 練習です。${ID("Yang menjadi nilai hanya hasil percobaan pertama. Mulai percobaan kedua hanya latihan.")}</p>`;
   $("nm").onchange = () => store.set("minnaName", $("nm").value.trim());
   $("goNote").onclick = () => go("note=1");
   const list = $("list");
@@ -356,7 +386,7 @@ async function lessonPage(n){
   const meta = isM(n) ? COURSE.matome.find(m=>m.id===n) : COURSE.lessons.find(l=>l.no===n);
   if(!meta || !meta.ready || !allowed(n)){ go(""); return; }   /* 🔒の 課は 一覧に もどす */
   try{ DATA = await getJSON("minna-" + lid(n) + ".json"); }catch(e){ $("app").innerHTML = `<p class="lead" style="margin-top:24px">問題を 読みこめませんでした。${ID("Gagal memuat soal.")}</p>`; return; }
-  const r = recOf(n);
+  const r = recOf(n), dr = draftOf(n), user = portalUser();
   $("ttl").textContent = unitName(n);
   $("app").innerHTML = `
     <button class="back" id="back">‹ 課の 一覧${ID("Daftar bab")}</button>
@@ -369,17 +399,20 @@ async function lessonPage(n){
       ${wrongOf(r).length ? `<button class="btn ghost" id="retry">まちがえた ${wrongOf(r).length}問だけ もう一度${ID("Ulangi soal yang salah saja")}</button>` : ""}</div></div>` : ""}
     <div class="card"><h3>テスト${ID("Tes")}</h3>
       <p>${DATA.slots.length}問 ・ めやす ${DATA.minutes||15}分（時間の せいげんは ありません）${ID(`${DATA.slots.length} soal · sekitar ${DATA.minutes||15} menit (tanpa batas waktu)`)}</p>
-      <p>受けるたびに 問題と 選択肢の 順番が かわります。${ID("Soal dan urutan pilihan berubah setiap kali tes.")}</p>
-      <div><button class="btn" id="start">${r ? "さいしょから もう一度" : "はじめる"}${ID(r ? "Ulangi dari awal (hasil lama diganti)" : "Mulai")}</button></div></div>`;
+      <p>受けるたびに 問題と 選択肢の 順番が かわります。成績に なるのは 1回目だけです（2回目からは 練習）。${ID("Soal dan urutan pilihan berubah setiap kali tes. Yang menjadi nilai hanya percobaan pertama.")}</p>
+      ${user ? `<div class="btnrow">${dr ? `<button class="btn" id="resume">つづきから（${dr.ans.filter(Boolean).length}/${dr.qs.length}問 こたえた）${ID("Lanjutkan")}</button>` : ""}
+        <button class="btn${dr?" ghost":""}" id="start">${dr ? "さいしょから やりなおす" : r ? "もう一度 受ける" : "はじめる"}${ID(dr ? "Mulai dari awal" : r ? "Kerjakan lagi (latihan)" : "Mulai")}</button></div>`
+      : `<p class="gate">ポータルの ログインが 切れて います。ポータルに もどって ログインして ください。${ID("Login portal sudah habis. Kembali ke portal dan login lagi.")}</p><div><a class="btn" href="./">ポータルへ${ID("Ke portal")}</a></div>`}</div>`;
   $("back").onclick = () => go("");
-  $("start").onclick = () => startTest({kind:"lesson", n, qs:newTest(DATA, r)});
-  if(r){ $("seeRes").onclick = () => { S = {kind:"lesson", n, attempt:r.attempt, qs:r.items.map(it=>makeQ(DATA, it.s, it.v, it.p)), ans:r.items.map(it=>it.me)}; resultPage(true); };
+  if($("start")) $("start").onclick = () => { clearDraft(n); startTest({kind:"lesson", n, aid:uuid(), started:Date.now(), qs:newTest(DATA, r)}); };
+  if($("resume")) $("resume").onclick = () => { S = {kind:"lesson", n, aid:dr.aid, started:dr.started, qs:dr.qs.map(x=>makeQ(DATA, x.s, x.v, x.p)), ans:dr.ans, idx:0}; question(Math.max(0, dr.ans.findIndex(a=>!a))); };
+  if(r){ $("seeRes").onclick = () => { S = {kind:"lesson", n, attempt:r.attempt, receipt:r.receipt, first:r.first, teacher:r.teacher, qs:r.items.map(it=>makeQ(DATA, it.s, it.v, it.p)), ans:r.items.map(it=>it.me)}; resultPage(true); };
     if($("retry")) $("retry").onclick = () => startTest({kind:"retry", n, qs:shuffle(wrongOf(r)).map(it=>makeQ(DATA, it.s, it.v, shuffle([0,1,2,3])))}); }
 }
 function fmtDate(t){ const d = new Date(t); return `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 
 /* ---------- 問題 ---------- */
-function startTest(o){ S = {...o, ans:Array(o.qs.length).fill(0), idx:0}; question(0); }
+function startTest(o){ S = {...o, ans:Array(o.qs.length).fill(0), idx:0}; saveDraft(); question(0); }
 function qHTML(q, no, review){
   return `${q.ctx?`<div class="ctx">${q.ctx}</div>`:""}${q.pic?`<div class="pic" aria-label="絵">${q.pic}</div>`:""}
     <div class="stem"><span class="qn">${no}</span>${q.fmt==="用法"?`<span class="word">${q.stem}</span>`:blankHTML(q.stem)}</div>`;
@@ -397,7 +430,7 @@ function question(i){
       <p class="fmt">${SEC[q.sec].ja}・${q.fmt}${S.kind!=="lesson"?`　（${unitName(q.L)}）`:""}</p>
     </section>`;
   $("app").querySelectorAll(".opt").forEach(b => b.onclick = () => {
-    const v = +b.dataset.k; S.ans[i] = S.ans[i]===v ? 0 : v;
+    const v = +b.dataset.k; S.ans[i] = S.ans[i]===v ? 0 : v; saveDraft();
     $("app").querySelectorAll(".opt").forEach(x => x.setAttribute("aria-checked", S.ans[i]===+x.dataset.k));
   });
   $("nav").hidden = false;
@@ -420,14 +453,43 @@ function askFinish(){
   $("cYes").onclick = finish;
   box.scrollIntoView({behavior:"smooth", block:"center"});
 }
+/* 送信して GAS で 採点する。失敗しても 答えは のこり、もう一度 送れる（同じ 受験の 番号なので 二重に ならない） */
+async function submitTest(){
+  const user = portalUser(), api = (window.PORTAL_CONFIG || {}).API_URL;
+  $("app").innerHTML = `<p class="lead" style="margin-top:32px">送信して います…${ID("Sedang mengirim…")}</p>`;
+  const fail = msg => {
+    $("app").innerHTML = `<div class="card" style="margin-top:24px"><p class="msg" style="color:var(--ng)">${msg}</p>
+      <p>答えは この スマホに のこって います。${ID("Jawaban masih tersimpan di HP ini.")}</p>
+      <div class="btnrow"><button class="btn" id="again">もう一度 送る${ID("Kirim lagi")}</button><button class="btn ghost" id="backQ">問題に もどる${ID("Kembali ke soal")}</button></div></div>`;
+    $("again").onclick = submitTest; $("backQ").onclick = () => question(S.qs.length - 1);
+  };
+  if(!user || !api) return fail("ポータルの ログインが 切れて います。ポータルで ログインしてから、この ページを 開きなおして ください。" + ID("Login portal habis. Login lagi di portal, lalu buka halaman ini lagi."));
+  let r;
+  try{
+    const body = new URLSearchParams({action:"msubmit", k:user.key, t:lid(S.n), aid:S.aid,
+      sec:String(Math.round((Date.now() - (S.started || Date.now()))/1000)),
+      items:JSON.stringify(S.qs.map((q,i)=>({s:q.s, v:q.v, p:q.p, me:S.ans[i]})))});
+    r = await (await fetch(api, {method:"POST", body})).json();
+  }catch(e){ return fail("送信できませんでした。インターネットを たしかめて ください。" + ID("Gagal mengirim. Periksa internet.")); }
+  if(!r || !r.ok){
+    const why = {auth:"ポータルの ログインが 切れて います。ポータルで ログインしなおして ください。" + ID("Login portal habis. Login lagi di portal."),
+                 not_assigned:"この 課は いま 受けられません（先生の 指定が はずれました）。" + ID("Bab ini sekarang tidak bisa dikerjakan.")}[r && r.reason];
+    return fail(why || "送信できませんでした（" + esc((r && r.reason) || "error") + "）。" + ID("Gagal mengirim."));
+  }
+  /* 正解・解説を おぼえて、問題を 作りなおす */
+  addKey(DATA.id, r.items);
+  S.qs = S.qs.map(q => makeQ(DATA, q.s, q.v, q.p));
+  const cnt = store.get("minnaCount:" + lid(S.n), 0) + 1; store.set("minnaCount:" + lid(S.n), cnt);
+  S.attempt = r.attempt || cnt; S.first = r.first; S.receipt = r.receipt; S.teacher = r.teacher;
+  saveRec(S.n, {ok:r.total, n:r.max, at:Date.now(), attempt:S.attempt, first:r.first, receipt:r.receipt, teacher:r.teacher,
+                items:S.qs.map((q,i)=>({s:q.s, v:q.v, p:q.p, me:S.ans[i], w:S.ans[i]!==q.a}))});
+  clearDraft(S.n);
+  resultPage(false);
+}
 function finish(){
   hideNav();
-  if(S.kind === "lesson"){
-    const ok = S.qs.filter((q,i)=>S.ans[i]===q.a).length;
-    /* 何回目の 受験か（この スマホで かぞえる） */
-    const cnt = store.get("minnaCount:" + lid(S.n), 0) + 1; store.set("minnaCount:" + lid(S.n), cnt); S.attempt = cnt;
-    saveRec(S.n, {ok, n:S.qs.length, at:Date.now(), attempt:cnt, items:S.qs.map((q,i)=>({s:q.s, v:q.v, p:q.p, me:S.ans[i], w:S.ans[i]!==q.a}))});
-  } else {
+  if(S.kind === "lesson") return submitTest();
+  {
     /* もう一度：正解した 問題を ノートから けす */
     const byL = {};
     S.qs.forEach((q,i) => { if(S.ans[i]===q.a) (byL[q.L] = byL[q.L] || []).push(q.s+":"+q.v); });
@@ -467,7 +529,8 @@ function resultPage(fromRecord){
     <h1>${lesson?`${unitName(S.n)}　結果`:"もう一度　結果"}</h1>
     <div class="card">
       <div class="score">${T.ok}<small> / ${T.n}問 正解</small></div>${ID(`Benar ${T.ok} dari ${T.n} soal`)}
-      ${lesson && S.attempt ? `<p style="margin:0">受験 ${S.attempt}回目${ID(`Percobaan ke-${S.attempt}`)}</p>` : ""}
+      ${lesson && S.attempt ? `<p style="margin:0">受験 ${S.attempt}回目${S.receipt ? `　受付番号 ${esc(S.receipt)}` : ""}${ID(`Percobaan ke-${S.attempt}`)}</p>` : ""}
+      ${lesson && S.receipt ? `<p style="margin:0;font-weight:700">${S.teacher ? "先生の 確認用です（記録されません）。" : S.first ? "この 結果が 成績に なります（1回目）。" + ID("Hasil ini menjadi nilai (percobaan pertama).") : "練習です（成績は 1回目の 結果です）。" + ID("Ini latihan (nilai = hasil percobaan pertama).")}</p>` : ""}
       ${lesson ? verdictHTML(T.ok, T.n) : ""}
       <p class="msg" style="color:var(--ink)">${lesson ? mj : (wrongN ? `正解した ${T.ok}問は ノートから けしました。` : "ぜんぶ 正解！ ノートから けしました。")}${ID(lesson ? mi : "Soal yang benar sudah dihapus dari catatan.")}</p>
       <div class="bars">${Object.entries(SEC).filter(([k])=>T.sec[k]).map(([k,v])=>bar(v.ja, v.id, T.sec[k])).join("")}</div>
@@ -542,7 +605,7 @@ async function notePage(){
 const CG = '"BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif';
 const CM = '"BIZ UDMincho","Hiragino Mincho ProN",serif';
 const W = 1080, MAXH = 4200;
-const SID = () => store.get("minnaId", "");
+const SID = () => { const u = portalUser(); return u && u.kind==="student" ? u.id : store.get("minnaId", ""); };
 const who = () => (NAME() || "No name") + (SID() ? `（${SID()}）` : "");
 function stamp(){ const d = new Date(); return {txt:fmtDate(d), file:`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`}; }
 function fileName(){ return (NAME()||"").normalize("NFKD").replace(/[^A-Za-z0-9._-]+/g,"_").replace(/^_+|_+$/g,"") || "NoName"; }
@@ -581,7 +644,7 @@ async function drawResult(){
   const listTop = grTop + grH + 90, rowH = 54, H = listTop + rows.length*rowH + 110;
   const [c, g] = canvas(H);
   g.strokeStyle="#1c2125"; g.lineWidth=4; g.strokeRect(24,24,W-48,H-48);
-  head(g, lesson ? `みんなの日本語　${unitName(S.n)}　結果` : "みんなの日本語　もう一度　結果", lesson ? `${plain(DATA.title)}` : "まちがえた 問題の やりなおし", lesson && S.attempt ? `受験 ${S.attempt}回目` : "");
+  head(g, lesson ? `みんなの日本語　${unitName(S.n)}　結果` : "みんなの日本語　もう一度　結果", lesson ? `${plain(DATA.title)}` : "まちがえた 問題の やりなおし", lesson && S.attempt ? `受験 ${S.attempt}回目${S.receipt ? `　受付 ${S.receipt}` : ""}${S.receipt && !S.teacher ? (S.first ? "（成績）" : "（練習）") : ""}` : "");
   g.fillStyle="#1c2125"; g.font=`700 100px ${CG}`; const sc = String(T.ok); g.textAlign="right";
   g.fillText(sc, W-200, 220); g.textAlign="left"; g.font=`400 34px ${CG}`; g.fillStyle="#5b646c"; g.fillText(` / ${T.n}`, W-196, 220);
   g.font=`400 22px ${CG}`; g.fillText(`Benar ${T.ok} dari ${T.n} soal`, W-340, 258);
