@@ -621,23 +621,29 @@
     $("ta-undo").hidden = !dirty;
   }
 
-  // テストを足す（下）：カテゴリーごとに開く。グループ（例 いろどり入門）は見出しにする
+  // テストを足す（下）：先生が指定するのは「いろどり」「みんなの日本語」「オンライン授業」の3つだけ（2026-12-11）
+  // ほかの教材は基本公開なので、ここには出さない。グループ（例 いろどり入門）は、さらに押して開く箱にする
+  // オンライン授業のテストは、教材リストのカテゴリーID「online」の行を出す（まだ行がなければ「じゅんびちゅう」）
+  const TA_BOXES = [
+    { id: "irodori", ja: "いろどり", idn: "Irodori", pick: m => m.lockable },
+    { id: "minna", ja: "みんなの日本語", idn: "Minna no Nihongo", pick: m => m.categoryId === "minna" && !!m.group },
+    { id: "online", ja: "オンライン授業", idn: "Kelas Online", pick: m => m.categoryId === "online" }
+  ];
   function renderPool() {
     const pool = $("ta-pool");
     pool.replaceChildren();
-    asg.data.categories.forEach(c => {
-      const items = asg.data.materials.filter(m => m.categoryId === c.id).sort(byOrderThenName);
-      if (items.length === 0) return;
+    TA_BOXES.forEach(c => {
+      const items = asg.data.materials.filter(c.pick).sort(byOrderThenName);
       const box = el("details", "group");
       box.dataset.cat = c.id;
       const sum = el("summary", "group-title");
-      twoLang(sum, c.nameJa + "（" + items.length + "）", c.nameId);
+      twoLang(sum, c.ja + "（" + items.length + "）", c.idn);
       box.append(sum);
       const inner = el("div", "list");
+      if (items.length === 0) inner.append(el("p", "empty", "まだテストがありません。じゅんびちゅう / Belum ada tes"));
       const groups = [""];
       items.forEach(m => { if (m.group && !groups.includes(m.group)) groups.push(m.group); });
       groups.forEach(g => {
-        // グループ（例 いろどり入門・みんなの日本語）は、さらに押して開く箱にする
         let target = inner;
         if (g) {
           const sub = el("details", "ta-group");
@@ -678,7 +684,7 @@
         sub.hidden = !any;
         if (q) sub.open = any;
       });
-      box.hidden = hit === 0;
+      box.hidden = !!q && hit === 0;   // さがしていないときは、テストがない箱（オンライン授業）も出す
       if (q) box.open = hit > 0;
     });
   }
