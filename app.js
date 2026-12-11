@@ -19,7 +19,7 @@
   function show(viewId) {
     document.querySelectorAll(".view").forEach(v => (v.hidden = v.id !== viewId));
     // 上のバー（名前・ログアウト）はホームとカテゴリーの画面だけに出す
-    $("topbar").hidden = !["view-home", "view-category", "view-password", "view-teacher", "view-teacher-assign", "view-teacher-pw"].includes(viewId);
+    $("topbar").hidden = !["view-home", "view-category", "view-password", "view-teacher", "view-teacher-assign", "view-teacher-pw", "view-teacher-roster"].includes(viewId);
     $("preview-banner").hidden = !(current && current.preview && viewId !== "view-teacher");
     // 意見フォームは生徒・ゲストのホームと先生のホームだけ（先生の確認用の画面では出さない）
     $("feedback").hidden = !((viewId === "view-home" && !(current && current.preview)) || viewId === "view-teacher");
@@ -180,6 +180,8 @@
     if (student.preview) twoLang($("logout-btn"), "先生の画面へ", "Menu Guru");
     else if (guest) twoLang($("logout-btn"), "IDを入れる", "Masukkan ID");
     else twoLang($("logout-btn"), "ログアウト", "Keluar");
+
+    loadAttend(student);   // オンライン授業の出席（名簿にいる生徒だけ。裏で読む）
 
     // 1) 前回の表示があれば、まずそれを出す
     const key = student.cohortKey;
@@ -840,6 +842,272 @@
       loading(false);
     }
   });
+
+  // ---- 5d. オンライン授業名簿（先生用） ----
+  // クラスを選ぶ → 第何回かを選ぶ → 出席（または宿題）の記号を押す →「保存する」でシートに書く
+  const TR_ATT = [["○", "出席", "Hadir"], ["遅", "遅刻", "Terlambat"], ["連", "欠席（連絡あり）", "Izin"], ["×", "欠席（連絡なし）", "Alpa"], ["－", "対象外", "Tidak ikut"]];
+  const TR_HW = [["◎", "期限内", "Tepat waktu"], ["△", "遅れ", "Terlambat"], ["×", "未提出", "Belum"], ["－", "対象外", "Tidak ikut"]];
+  let ros = null;   // { cls, data, n: 第何回, mode: "att" | "hw", edits: { "ID|k|n": { id, k, n, old, v } }, bad: { "ID|k|n": true }, leave }
+  function trMsg(text, ok) { $("tr-msg").textContent = text || ""; $("tr-msg").classList.toggle("ta-msg-ok", !!ok); }
+  function trDirty() { return !!ros && Object.keys(ros.edits).length > 0; }
+  function trNeedLogin(text) { trMsg(text); $("tr-relogin").hidden = false; $("tr-body").hidden = true; }
+  function trClass() { return ros && ros.data ? ros.data.classes.find(c => c.name === ros.cls) : null; }
+  // 今日（ジャカルタ）までにあった最後の回。まだなら第1回
+  function trDefaultTime(c) {
+    const today = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+    let n = 1;
+    (c.days || []).forEach((d, i) => { if (d && d <= today && i < c.times) n = i + 1; });
+    return n;
+  }
+
+  function openRoster() {
+    const t = loadTeacher();
+    if (!t) { showLogin(false); return; }
+    show("view-teacher-roster");
+    loadRoster(ros && ros.cls ? ros.cls : "");
+  }
+  // cls が空ならクラスの一覧だけ読み、最初のクラスを開く
+  async function loadRoster(cls, note) {
+    const t = loadTeacher();
+    const keep = ros ? { n: ros.n, mode: ros.mode, cls: ros.cls } : {};
+    ros = { cls: cls, data: null, n: 0, mode: keep.mode || "att", edits: {}, bad: {}, leave: false };
+    $("tr-relogin").hidden = true;
+    $("tr-body").hidden = true;
+    trMsg(note || "");
+    if (!t || !t.key) { trNeedLogin("この機能を使うには、もう一度Googleでログインしてください / Silakan masuk lagi dengan Google"); return; }
+    loading(true);
+    try {
+      let r = await PortalData.getRoster(t.key, cls);
+      if (r && r.ok && !cls && r.classes.length) { cls = r.classes[0].name; ros.cls = cls; r = await PortalData.getRoster(t.key, cls); }
+      if (!ros || ros.cls !== cls) return;   // 待っているあいだに別のクラスを選んだ
+      if (!r || !r.ok) {
+        if (r && r.reason === "auth") trNeedLogin("ログインの期限が切れたか、先生の登録が外れています。もう一度ログインしてください / Silakan masuk lagi");
+        else trMsg("よみこめませんでした / Gagal memuat");
+        return;
+      }
+      trShow(r, keep.cls === cls ? keep.n : 0);
+    } catch (e) {
+      trMsg("つながりません。電波を確認してください / Gagal terhubung. Cek sinyal.");
+    } finally {
+      loading(false);
+    }
+  }
+  function trShow(r, n) {
+    ros.data = r;
+    const sel = $("tr-class");
+    sel.replaceChildren();
+    r.classes.forEach(c => {
+      const o = el("option", "", c.name + "（" + [c.day, c.teacher].filter(Boolean).join("・") + "　" + c.count + "人）");
+      o.value = c.name;
+      sel.append(o);
+    });
+    sel.value = ros.cls;
+    const c = trClass();
+    ros.n = n && n <= c.times ? n : trDefaultTime(c);
+    $("tr-body").hidden = false;
+    renderRoster();
+  }
+
+  function trValue(s, k, n) {
+    const e = ros.edits[s.id + "|" + k + "|" + n];
+    return e ? e.v : (k === "att" ? s.att : s.hw)[n - 1];
+  }
+  function trSet(s, k, n, v) {
+    const key = s.id + "|" + k + "|" + n;
+    const old = (k === "att" ? s.att : s.hw)[n - 1];
+    const autoNow = k === "hw" && (old === "" || s.hwAuto[n - 1]);
+    if (k === "hw" && v === "" && autoNow) delete ros.edits[key];          // もともと自動 →「自動」を押しても変わらない
+    else if (v === old && !(k === "hw" && v !== "" && autoNow)) delete ros.edits[key];   // 自動の◎を手で◎にする＝「手入力」に変える
+    else ros.edits[key] = { id: s.id, k: k, n: n, old: old, v: v };
+    delete ros.bad[key];
+    ros.leave = false;
+    trMsg("");
+    renderRoster();
+  }
+
+  function renderRoster() {
+    const c = trClass();
+    if (!c) return;
+    const n = ros.n, mode = ros.mode;
+    $("tr-info").textContent = c.times
+      ? "全" + c.times + "回。記号を押して「保存する」を押すと、スプレッドシート「12・13期 オンラインクラス名簿」の「記録」シートに入ります"
+      : "このクラスの授業日が「集計」シートにありません";
+    // 第何回
+    const times = $("tr-times");
+    times.replaceChildren();
+    for (let i = 1; i <= c.times; i++) {
+      const b = el("button", "tr-time");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(i === n));
+      b.append("第" + i + "回");
+      b.append(el("span", "id-text", c.dates[i - 1] || ""));
+      b.addEventListener("click", () => { ros.n = i; renderRoster(); });
+      times.append(b);
+    }
+    $("tr-tab-att").setAttribute("aria-pressed", String(mode === "att"));
+    $("tr-tab-hw").setAttribute("aria-pressed", String(mode === "hw"));
+    $("tr-all").hidden = mode !== "att";
+    $("tr-hint").textContent = mode === "att"
+      ? "○ 出席／遅 遅刻／連 連絡ありの欠席／× 無断欠席／－ 対象外（参加前・休止・移動後）"
+      : (c.autoHw
+          ? "宿題はポータルのテスト（1回目）から自動で入ります（期限＝次の授業の前日 23:59）。電波が悪かった・期限をのばした、などのときだけ直してください。直したところは自動では変わりません。「自動」を押すと自動にもどります"
+          : "このクラスは、どのテストを受けるかまだ決まっていないので、宿題は自動で入りません。手で入れてください");
+    // 生徒
+    const list = $("tr-list");
+    list.replaceChildren();
+    const marks = mode === "att" ? TR_ATT : TR_HW;
+    const students = ros.data.students || [];
+    if (!students.length) list.append(el("p", "empty", "このクラスの生徒がいません / Belum ada siswa"));
+    students.forEach((s, i) => {
+      const key = s.id + "|" + mode + "|" + n;
+      const v = trValue(s, mode, n);
+      const row = el("div", "tr-row" + (ros.edits[key] ? " tr-row-dirty" : "") + (ros.bad[key] ? " tr-row-bad" : ""));
+      const who = el("div", "tr-who");
+      who.append((i + 1) + ". " + s.name);
+      who.append(el("span", "id-text", s.id + (s.state ? "　" + s.state : "")));
+      row.append(who);
+      const box = el("div", "tr-marks");
+      marks.forEach(m => {
+        const b = el("button", "tr-mark", m[0]);
+        b.type = "button";
+        b.title = m[1] + " / " + m[2];
+        b.setAttribute("aria-label", m[1]);
+        b.setAttribute("aria-pressed", String(v === m[0]));
+        b.addEventListener("click", () => trSet(s, mode, n, v === m[0] && mode === "att" ? "" : m[0]));
+        box.append(b);
+      });
+      if (mode === "hw") {
+        const b = el("button", "tr-mark tr-mark-auto", "自動");
+        b.type = "button";
+        b.title = "自動にもどす / Kembali otomatis";
+        const isAuto = ros.edits[key] ? ros.edits[key].v === "" : (s.hw[n - 1] === "" || s.hwAuto[n - 1]);
+        b.setAttribute("aria-pressed", String(isAuto));
+        b.disabled = !c.autoHw;
+        b.addEventListener("click", () => trSet(s, "hw", n, ""));
+        box.append(b);
+      }
+      row.append(box);
+      const notes = [];
+      if (mode === "hw" && !ros.edits[key]) {
+        if (s.hwAuto[n - 1]) notes.push("自動で入りました");
+        else if (s.hw[n - 1]) notes.push("手で入れた値です");
+      }
+      if (mode === "att" && v === "") notes.push("まだ入っていません");
+      if (ros.bad[key]) notes.push("⚠ ほかの人がシートを変えたので保存しませんでした。いまの値を確かめて、もう一度入れてください");
+      if (notes.length) row.append(el("p", "tr-note", notes.join("／")));
+      list.append(row);
+    });
+    trState();
+  }
+  function trState() {
+    const k = Object.keys(ros.edits).length;
+    $("tr-state").textContent = k ? "保存していない変更が " + k + " か所あります / Belum disimpan" : "変更はすべて保存されています / Tersimpan";
+    $("tr-state").classList.toggle("ta-state-dirty", k > 0);
+    $("tr-undo").hidden = k === 0;
+    $("tr-save").disabled = k === 0;
+  }
+
+  $("t-roster").addEventListener("click", () => { ros = null; openRoster(); });
+  $("tr-relogin").addEventListener("click", () => { forgetTeacher(); openTeacherLogin(); });
+  $("tr-class").addEventListener("change", () => {
+    const next = $("tr-class").value;
+    if (trDirty()) {
+      $("tr-class").value = ros.cls;
+      trMsg("先に「保存する」か「元にもどす」を押してください / Simpan atau batalkan dulu");
+      return;
+    }
+    loadRoster(next);
+  });
+  $("tr-tab-att").addEventListener("click", () => { ros.mode = "att"; renderRoster(); });
+  $("tr-tab-hw").addEventListener("click", () => { ros.mode = "hw"; renderRoster(); });
+  $("tr-all").addEventListener("click", () => {
+    (ros.data.students || []).forEach(s => {
+      if (trValue(s, "att", ros.n) === "") ros.edits[s.id + "|att|" + ros.n] = { id: s.id, k: "att", n: ros.n, old: s.att[ros.n - 1], v: "○" };
+    });
+    renderRoster();
+  });
+  $("tr-undo").addEventListener("click", () => { ros.edits = {}; ros.bad = {}; trMsg(""); renderRoster(); });
+  $("tr-save").addEventListener("click", async () => {
+    const t = loadTeacher();
+    if (!t || !t.key || !trDirty()) return;
+    const changes = Object.values(ros.edits);
+    const cls = ros.cls;
+    $("tr-save").disabled = true;
+    loading(true);
+    try {
+      const r = await PortalData.saveRoster(t.key, cls, changes);
+      if (!r || !r.ok) {
+        if (r && r.reason === "auth") trNeedLogin("ログインの期限が切れたか、先生の登録が外れています。もう一度ログインしてください / Silakan masuk lagi");
+        else trMsg("保存できませんでした / Gagal menyimpan");
+        return;
+      }
+      // 保存できなかった（ほかの人が先に変えた）ところだけ残す
+      const keep = {}, bad = {};
+      (r.conflicts || []).forEach(x => {
+        const key = x.id + "|" + x.k + "|" + x.n;
+        bad[key] = true;
+      });
+      ros.edits = keep;
+      ros.bad = bad;
+      ros.data = r;
+      renderRoster();
+      if (r.conflicts && r.conflicts.length) trMsg(r.saved + " か所を保存しました。赤い " + r.conflicts.length + " か所は、ほかの人が先に変えていたので保存していません / Sebagian tidak tersimpan");
+      else trMsg("保存しました（" + r.saved + " か所） / Tersimpan", true);
+    } catch (e) {
+      trMsg("つながりません。電波を確認して、もう一度「保存する」を押してください / Gagal terhubung. Coba lagi");
+    } finally {
+      loading(false);
+      trState();
+    }
+  });
+  $("tr-back").addEventListener("click", () => {
+    if (trDirty() && !ros.leave) {
+      ros.leave = true;
+      trMsg("保存していない変更があります。もう一度「先生のホームへ」を押すと、変更をすてて戻ります / Perubahan belum disimpan");
+      return;
+    }
+    ros = null;
+    openTeacherHome();
+  });
+
+  // ---- 生徒のホーム：オンライン授業の出席（名簿にいる生徒だけ。点数は出さない） ----
+  const AT_ATT = { "○": ["出席", "Hadir"], "遅": ["遅刻", "Terlambat"], "連": ["欠席（連絡あり）", "Izin"], "×": ["欠席", "Alpa"], "－": ["－", "-"] };
+  const AT_HW = { "◎": ["期限内", "Tepat waktu"], "△": ["遅れ", "Terlambat"], "×": ["未提出", "Belum dikumpulkan"], "－": ["－", "-"] };
+  async function loadAttend(student) {
+    $("attend-box").hidden = true;
+    if (!student || student.guest || student.preview || !student.key) return;
+    try {
+      const r = await PortalData.getAttend(student.key);
+      if (current !== student || !r || !r.ok || !r.classes || !r.classes.length) return;
+      const box = $("attend-list");
+      box.replaceChildren();
+      r.classes.forEach(c => {
+        const card = el("div", "attend");
+        card.append(el("p", "attend-cls", c.cls));
+        const tb = el("table");
+        const hr = el("tr");
+        [["回", "Ke-"], ["日にち", "Tanggal"], ["出席", "Hadir"], ["宿題", "PR"]].forEach(h => { const th = el("th"); twoLang(th, h[0], h[1]); hr.append(th); });
+        tb.append(hr);
+        c.items.forEach(it => {
+          const tr = el("tr");
+          tr.append(el("td", "", "第" + it.n + "回"));
+          tr.append(el("td", "", it.date));
+          [[it.att, AT_ATT], [it.hw, AT_HW]].forEach(x => {
+            const td = el("td");
+            const m = x[1][x[0]];
+            if (m) { td.append(x[0] + " " + m[0]); td.append(el("span", "id-text", m[1])); }
+            else td.append("…");
+            tr.append(td);
+          });
+          tb.append(tr);
+        });
+        card.append(tb);
+        card.append(el("p", "attend-legend", "… まだ入っていません / Belum diisi"));
+        box.append(card);
+      });
+      $("attend-box").hidden = false;
+    } catch (e) {}
+  }
 
   // ---- 意見・報告フォーム（ホームのいちばん下） ----
   function fbChecked(name) {

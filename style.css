@@ -379,3 +379,37 @@ ruby rt { font-size: 0.55em; }
 .it-again { background: var(--ng-bg); border: 2px solid var(--error); border-radius: var(--radius); padding: 12px; margin: 12px 0; text-align: center; font-size: 18px; font-weight: bold; }
 .it-again .id-text { display: block; font-size: 15px; }
 .it-retry { display: block; width: 100%; margin: 8px 0 16px; }
+
+/* オンライン授業名簿（先生）と、生徒のホームの出席 */
+.tr-times { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.tr-time, .tr-tab {
+  min-height: 44px; padding: 4px 10px; font-family: inherit; font-size: 15px; cursor: pointer; line-height: 1.2;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text);
+}
+.tr-time .id-text, .tr-tab .id-text { display: block; font-size: 12px; }
+.tr-time[aria-pressed="true"], .tr-tab[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--main-text); }
+.tr-time[aria-pressed="true"] .id-text, .tr-tab[aria-pressed="true"] .id-text { color: inherit; }
+.tr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.tr-all { width: 100%; min-height: 48px; margin-bottom: 10px; font-size: 15px; }
+.tr-row { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.tr-row-dirty { border-color: var(--main); }
+.tr-row-bad { border-color: var(--error); }
+.tr-who { line-height: 1.4; overflow-wrap: anywhere; }
+.tr-who .id-text { display: block; }
+.tr-marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tr-mark {
+  min-width: 48px; height: 44px; padding: 0 8px; font-size: 18px; font-family: inherit; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text);
+}
+.tr-mark-auto { font-size: 13px; }
+.tr-mark[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--main-text); font-weight: bold; }
+.tr-mark:disabled { opacity: 0.35; cursor: default; }
+.tr-mark:focus-visible, .tr-time:focus-visible, .tr-tab:focus-visible { outline: 3px solid var(--main); outline-offset: 1px; }
+.tr-note { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.attend { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px; }
+.attend-cls { font-weight: bold; margin: 0 0 6px; }
+.attend table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.attend th, .attend td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.attend th { font-size: 13px; color: var(--muted); font-weight: normal; border-top: none; }
+.attend .id-text { display: block; font-size: 12px; }
+.attend-legend { font-size: 12px; color: var(--muted); margin: 8px 0 0; }

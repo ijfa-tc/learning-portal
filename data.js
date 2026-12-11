@@ -123,5 +123,22 @@ window.PortalData = (function () {
     return post({ action: "tpwreset", k: key, id: id });
   }
 
-  return { pwLook, pwReset, studentLogin, studentCheck, changePassword, studentLogout, getPortal, teacherSession, getCohorts, sendFeedback, getAssign, saveAssign, teacherLogout, useSample };
+  // 先生の「オンライン授業名簿」：クラスの一覧（cls が空）か、そのクラスの生徒の出席・宿題
+  // 返り値 { ok, classes: [{ name, day, teacher, times, dates, days, count, autoHw }], cls, students: [{ id, name, state, att, hw, hwAuto }] }
+  async function getRoster(key, cls) {
+    if (useSample) return { ok: false, reason: "sample" };
+    return post({ action: "troster", k: key, cls: cls || "" });
+  }
+  // 出席・宿題を保存。changes = [{ id, k: "att" | "hw", n, old, v }]。返り値は getRoster と同じ＋ saved, conflicts
+  async function saveRoster(key, cls, changes) {
+    if (useSample) return { ok: false, reason: "sample" };
+    return post({ action: "trsave", k: key, cls: cls, changes: JSON.stringify(changes) });
+  }
+  // 生徒のホーム：自分のオンライン授業の出席・宿題。返り値 { ok, classes: [{ cls, items: [{ n, date, att, hw }] }] }
+  async function getAttend(key) {
+    if (useSample) return { ok: true, classes: [] };
+    return post({ action: "sattend", k: key });
+  }
+
+  return { getRoster, saveRoster, getAttend, pwLook, pwReset, studentLogin, studentCheck, changePassword, studentLogout, getPortal, teacherSession, getCohorts, sendFeedback, getAssign, saveAssign, teacherLogout, useSample };
 })();

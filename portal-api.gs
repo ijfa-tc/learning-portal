@@ -51,12 +51,18 @@
  *                                → JFT-Basic 練習テスト（https://ijfa-tc.github.io/jft/）の模擬試験・ミニ試験の結果を「受験ログ」に1行（2026-12-07〜）。
  *                                   採点はJFTのページ側（正解はページに入っている練習用）。「結果」シート・クラス管理には書かない。
  *                                   何回目かを数え、1回目は「1回目」、2回目からは「練習」。先生キーのときは記録しない
+ *   POST action=troster k=先生キー [cls=クラス名]
+ *                                → 先生の「オンライン授業名簿」画面用：クラスの一覧（授業日・人数）。cls があればそのクラスの生徒の出席・宿題（2026-12-11〜）
+ *   POST action=trsave  k=先生キー cls=クラス名 changes=[{id,k:"att"|"hw",n,old,v}]
+ *                                → 「12・13期 オンラインクラス名簿」の「記録」シートに出席・宿題を書く。読みこんだあとに変わっていたセルは書かない
+ *   POST action=sattend k=生徒キー → 生徒のホーム用：自分のオンライン授業の出席・宿題（点数は返さない）
  *   ※ 先生キー：先生がGoogleでログインしたときに1つ作る合鍵（1年有効）。スクリプト プロパティに「印（ハッシュ）」だけ保存。
  *     使うたびに「先生」シートで、いまも有効な先生か確かめる（シートで有効を外せば、すぐ使えなくなる）
  *
  * 最初に1回だけ：setup を実行（シートの準備・フォーム一覧の取り込み・毎日の自動更新を設定）
  * 先生用ログインの準備：setupTeachers を1回実行（「先生」シートを作る＋外部への問い合わせを許可）
  * 生徒のパスワードの準備：setupStudentLogin を1回実行（「生徒ログイン」シートを作る＋原本の生年月日を確認）
+ * オンライン授業名簿の準備：setupRoster を1回実行（1時間ごとの自動＝宿題の◎△×・ポータル結果のコピーを設定）。確かめるのは testRoster
  * コードを直したら：「デプロイ」→「デプロイを管理」→ 鉛筆 →「新バージョン」で公開し直す
  */
 
@@ -143,7 +149,8 @@ function doPost(e) {
   const api = { feedback: saveFeedback_, tassign: assignView_, tsave: assignSave_, tlogout: teacherLogout_,
                 slogin: studentLogin_, scheck: studentCheck_, spw: studentPassword_, slogout: studentLogout_,
                 tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_,
-                msubmit: minnaSubmit_, jsubmit: jftSubmit_, otest: onlineTestApi_, osubmit: onlineSubmit_ }[p.action];
+                msubmit: minnaSubmit_, jsubmit: jftSubmit_, otest: onlineTestApi_, ostart: onlineStart_, osubmit: onlineSubmit_,
+                troster: rosterView_, trsave: rosterSave_, sattend: studentAttend_ }[p.action];
   if (api) {
     let out;
     try { out = api(p); }
@@ -799,6 +806,10 @@ function testMinna() {
 // ・問題は「オンライン授業 問題」シートの D列から右に JSON（長いときは E・F…にわけて入れてよい。つなげて読む）。
 //   正解・解説もここだけに置き、ページには正解をわたさない。書き方は Claude プロジェクトの claude/online-class-handoff.md
 // ・成績：1回目だけ「オンライン授業 結果」シートに1行。受験ログには毎回1行（2回目からは練習）
+// ・（2026-12-11 追加）問題データの limit（分）＝1回目だけの制限時間。「はじめる」を押した時間を GAS が覚えて（6時間）、
+//   ページは時間になると自動で送信する。2回目からは時間制限なし・何回でもできる
+// ・（2026-12-11 追加）goal（%）＝この正解率より下のとき、結果に「もう一度やりましょう」と出す
+// ・（2026-12-11 追加）cimg＝絵の選択肢（画像URLの配列。choices と同じ数）
 // =====================================================================
 function onlineTid_(v) { const t = str_(v).toLowerCase(); return /^[a-z0-9]+-\d{2}$/.test(t) ? t : ''; }
 // 教材リストの行（テストの名前は教材リストの名前を使う。指定テストの名前とそろえるため）
@@ -835,14 +846,40 @@ function onlineNormalize_(d) {
       if (Array.isArray(it.choices) && it.choices.length >= 2) {
         o.n = ++n;
         o.choices = it.choices.map(str_);
+        if (Array.isArray(it.cimg) && it.cimg.length === it.choices.length) o.cimg = it.cimg.map(str_);
         o.answer = Number(it.answer);
         o.exp = str_(it.exp); o.expId = str_(it.expId);
       }
       return o;
     })
   }));
+  const limit = Number(d.limit) > 0 ? Math.min(Number(d.limit), 180) : 0;   // 分
+  const goal = Number(d.goal) > 0 ? Math.min(Number(d.goal), 100) : 0;       // %
   return { title: str_(d.title), titleId: str_(d.titleId), intro: str_(d.intro), introId: str_(d.introId),
-           credit: str_(d.credit), ver: str_(d.version), sections: sections };
+           credit: str_(d.credit), ver: str_(d.version), limit: limit, goal: goal, sections: sections };
+}
+// その生徒が、このテストをもう何回送ったか（受験ログで数える）
+function onlineCount_(s, tid) {
+  const log = SpreadsheetApp.getActive().getSheetByName(ITEST_LOG);
+  if (!log || log.getLastRow() < 2) return 0;
+  return log.getRange(2, 2, log.getLastRow() - 1, 5).getValues()
+    .filter(r => str_(r[0]) === s.id && str_(r[4]) === 'online-' + tid).length;
+}
+// 1回目の「はじめる」を押した時間（6時間だけ覚える）
+function onlineStartKey_(s, tid) { return 'ostart_' + s.id + '_' + tid; }
+// 「はじめる」を押したとき（1回目で制限時間があるテストだけ、ページが送ってくる）。もう覚えていればその時間を返す
+function onlineStart_(p) {
+  const tid = onlineTid_(p.t);
+  const meta = tid && onlineMeta_(tid);
+  if (!meta) return { ok: false, reason: 'test' };
+  const who = onlineWho_(p, tid);
+  if (who.reason) return { ok: false, reason: who.reason };
+  if (!who.st) return { ok: true, startedAt: Date.now(), now: Date.now() };   // 先生の確認用は覚えない
+  const cache = CacheService.getScriptCache();
+  const key = onlineStartKey_(who.st.student, tid);
+  let at = Number(cache.get(key)) || 0;
+  if (!at) { at = Date.now(); cache.put(key, String(at), 21600); }
+  return { ok: true, startedAt: at, now: Date.now() };
 }
 // 見られるのは：その期に指定されている生徒、または先生（確認用に全部）
 function onlineWho_(p, tid) {
@@ -862,8 +899,12 @@ function onlineTestApi_(p) {
   const sections = d.sections.map(sec => Object.assign({}, sec, {
     items: sec.items.map(it => { const o = Object.assign({}, it); delete o.answer; delete o.exp; delete o.expId; return o; })
   }));
+  // 1回目か（2回目からは時間制限なし）
+  const done = who.st ? onlineCount_(who.st.student, tid) : 0;
+  const first = !!who.st && done === 0;
   return { ok: true, tid: tid, title: meta.nameJa, titleId: meta.nameId, sub: d.title, subId: d.titleId,
-           intro: d.intro, introId: d.introId, credit: d.credit, ver: d.ver, sections: sections };
+           intro: d.intro, introId: d.introId, credit: d.credit, ver: d.ver, sections: sections,
+           limit: d.limit || 0, goal: d.goal || 0, first: first, attempt: done + 1, timed: first && d.limit > 0 };
 }
 function onlineSubmit_(p) {
   const tid = onlineTid_(p.t);
@@ -897,9 +938,9 @@ function onlineSubmit_(p) {
   order.forEach(x => { total += score[x]; maxTotal += max[x]; });
   const detail = order.map(x => x + ' ' + score[x] + '/' + max[x]).join('、');
   const receipt = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'MMdd-HHmm') + '-' + Utilities.getUuid().slice(0, 4).toUpperCase();
-  const sec = Math.max(0, Math.round(Number(p.sec) || 0));
+  let sec = Math.max(0, Math.round(Number(p.sec) || 0));
 
-  let first = false, attempt = 0;
+  let first = false, attempt = 0, late = '';
   if (who.st) {
     const s = who.st.student;
     const lock = LockService.getScriptLock();
@@ -911,21 +952,30 @@ function onlineSubmit_(p) {
       attempt = 1 + (log.getLastRow() > 1 ? log.getRange(2, 2, log.getLastRow() - 1, 5).getValues()
         .filter(r => str_(r[0]) === s.id && str_(r[4]) === 'online-' + tid).length : 0);
       first = attempt === 1;
+      if (first && d.limit > 0) {
+        // 制限時間のある1回目：かかった秒は「はじめる」を押した時間から GAS が数える。時間を1分以上こえて届いたら内訳に書く
+        const at = Number(cache.get(onlineStartKey_(s, tid))) || 0;
+        if (at) sec = Math.max(0, Math.round((Date.now() - at) / 1000));
+        if (sec > d.limit * 60 + 60) late = '（制限時間 ' + d.limit + '分をこえて送信）';
+        cache.remove(onlineStartKey_(s, tid));
+      }
       if (first) {
         const course = ONLINE_COURSES.find(c => tid.indexOf(c.id + '-') === 0);
         const res = ss.getSheetByName(ONLINE_RESULT_SHEET) || ensure_(ss, ONLINE_RESULT_SHEET,
           ['受験日時', '生徒ID', '期生', '名前', 'コース', '回', 'テスト名', '合計', '満点', '正解率', '内訳', 'かかった秒', '受付番号']);
         res.appendRow([new Date(), s.id, s.cohortKey, s.name, course ? course.ja : '', Number(tid.slice(-2)), meta.nameJa,
-                       total, maxTotal, maxTotal ? Math.round(total / maxTotal * 100) / 100 : 0, detail, sec, receipt]);
+                       total, maxTotal, maxTotal ? Math.round(total / maxTotal * 100) / 100 : 0, detail + late, sec, receipt]);
       }
       log.appendRow([new Date(), s.id, s.cohortKey, s.name, meta.nameJa, 'online-' + tid, d.ver,
-                     total, maxTotal, detail, attempt, first ? '成績' : '練習', sec, receipt, JSON.stringify(ans).slice(0, 40000)]);
+                     total, maxTotal, detail + late, attempt, first ? '成績' : '練習', sec, receipt, JSON.stringify(ans).slice(0, 40000)]);
     } finally {
       lock.releaseLock();
     }
     console.log('オンライン授業: ' + s.id + ' ' + meta.nameJa + ' ' + total + '/' + maxTotal + (first ? '（成績）' : '（練習）'));
+    // 1回目なら、オンライン授業名簿の「ポータル結果」と宿題の欄もすぐ入れる（失敗しても採点の結果は返す。1時間ごとにも入る）
+    if (first) { try { rosterSync_(false); } catch (e) { console.error('オンライン授業名簿へ書けません: ' + e); } }
   }
-  const out = { ok: true, receipt: receipt, total: total, max: maxTotal, first: first, attempt: attempt, teacher: !!who.teacher,
+  const out = { ok: true, receipt: receipt, total: total, max: maxTotal, first: first, attempt: attempt, teacher: !!who.teacher, goal: d.goal || 0,
                 detail: order.map(x => ({ sec: x, score: score[x], max: max[x] })), items: items };
   try { cache.put('osub_' + aid, JSON.stringify(out), 21600); } catch (e) {}
   return out;
@@ -961,8 +1011,13 @@ function setupOnline() {
 function checkOnline() {
   const sh = SpreadsheetApp.getActive().getSheetByName(ONLINE_DATA_SHEET);
   if (!sh) { console.log('「' + ONLINE_DATA_SHEET + '」シートがありません。setupOnline を実行してください'); return; }
-  sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().forEach(r => {
+  const width = Math.max(sh.getLastColumn(), 4);
+  sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), width).getValues().forEach(r => {
     const tid = onlineTid_(r[0]);
+    // 指紋：入れたデータが作ったものと1文字もちがわないか確かめるための短い記号（MD5の最初の8文字）
+    const raw = r.slice(3).map(v => v === null || v === undefined ? '' : String(v)).join('').trim();
+    const fp = raw ? Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw, Utilities.Charset.UTF_8)
+      .map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('').slice(0, 8) : '';
     if (!tid) return;
     CacheService.getScriptCache().remove('od_' + tid);
     const d = onlineData_(tid);
@@ -975,8 +1030,344 @@ function checkOnline() {
       q++; secs[s.name] = (secs[s.name] || 0) + 1;
       if (!(it.answer >= 1 && it.answer <= it.choices.length)) bad.push(it.n + '番（answer がおかしい）');
     }));
-    console.log(tid + '：' + q + '問 ' + JSON.stringify(secs) + '　版 ' + (d.ver || '（なし）') + (bad.length ? '　❌ ' + bad.join('、') : '　✓'));
+    d.sections.forEach(s => s.items.forEach(it => {
+      if (it.n && it.cimg && it.cimg.some(u => !/^https:\/\//.test(u))) bad.push(it.n + '番（絵のURLがおかしい）');
+    }));
+    console.log(tid + '：' + q + '問 ' + JSON.stringify(secs) + '　版 ' + (d.ver || '（なし）')
+      + (d.limit ? '　1回目 ' + d.limit + '分' : '　時間制限なし') + (d.goal ? '　目標 ' + d.goal + '%' : '')
+      + '　指紋 ' + fp + (bad.length ? '　❌ ' + bad.join('、') : '　✓'));
   });
+}
+
+// =====================================================================
+// オンライン授業名簿（出欠・宿題）2026-12-11〜
+// ・書く先：スプレッドシート「12・13期 オンラインクラス名簿」（このスプレッドシートとは別）
+//   「記録」シート：A クラス / F 生徒ID / H 状況 / I〜N 出席 第1〜6回 / O〜T 宿題 第1〜6回（3行目から生徒）
+//   「集計」シート：授業日の表（「回数」の右が日付、クラスの行に「1回目」など）
+//   「ポータル結果」シート：「オンライン授業 結果」から、そのクラスのコースの1回目の結果だけを写す（回はクラスの回）
+// ・出席：先生がポータルの「オンライン授業名簿」で入れる。全員が全クラスを入れられる。入れた記録は「入力ログ」シートへ
+// ・宿題：オンライン授業テスト第n回の1回目の受験から自動（期限＝次の授業の前日 23:59 ジャカルタ時間。
+//   最後の回は授業の6日後 23:59）。期限内 ◎／期限をすぎてまだ ×／そのあと受けたら △／出席が － なら －。
+//   自動で入れたセルにはメモ「自動：◎」がつく。先生が直したセル（メモが「手入力：…」やメモなし）は自動では変えない
+// ・生徒が1回目を送信したとき＋1時間ごと（setupRoster で設定）に rosterSync を実行
+// =====================================================================
+const ROSTER_ID = '17wn3awkgKt2tZRocpy891G66O-GZgQryLxhxQ7Fo6pU';     // 12・13期 オンラインクラス名簿
+const ROSTER_SHEET = '記録';
+const ROSTER_PLAN_SHEET = '集計';
+const ROSTER_TIMETABLE_SHEET = '時間割';
+const ROSTER_RESULT_SHEET = 'ポータル結果';
+const ROSTER_LOG_SHEET = '入力ログ';                                   // 先生が画面で入れた記録（なければ自動で作る）
+const ROSTER_FIRST_ROW = 3;                                            // 記録シートの生徒は3行目から
+const ROSTER_COL = { cls: 1, name: 5, id: 6, state: 8, att: 9, hw: 15 }; // 列の番号（A=1）
+const ROSTER_TIMES = 6;                                                // 出席・宿題の欄は第1〜6回
+const ROSTER_ATT = ['○', '遅', '連', '×', '－'];                       // 出席の記号（記録シートの入力規則と同じ）
+const ROSTER_HW = ['◎', '△', '×', '－'];                               // 宿題の記号
+const ROSTER_AUTO = '自動：';                                          // 自動で入れた宿題のセルのメモ（例「自動：◎」）
+// クラスとポータルのコース。shift＝「テストの回 − クラスの回」（クラスの第1回にテスト第(1+shift)回）。
+// null は「まだ決まっていない」：そのクラスはテスト結果・宿題を自動で入れない（先生の手入力はできる）
+const ROSTER_CLASSES = [
+  { name: '面接合格済みクラスA', course: 'pass', shift: 0 },
+  { name: '面接合格済みクラスB', course: 'pass', shift: null },        // pass-01〜04 なら 0、pass-03〜06 なら 2 にする
+  { name: '面接対策クラスA', course: 'mensetsu', shift: 0 },
+  { name: '面接対策クラスB', course: 'mensetsu', shift: 0 },
+  { name: '面接対策クラスC', course: 'mensetsu', shift: 0 },
+  { name: 'JFT A2対策クラス', course: 'a2', shift: 0 }
+];
+const RESULT_HEAD = ['受験日時', '生徒ID', '期生', '名前', 'コース', '回', 'テスト名', '合計', '満点', '正解率', '内訳', 'かかった秒', '受付番号'];
+
+function isDate_(v) { return Object.prototype.toString.call(v) === '[object Date]' && !isNaN(v.getTime()); }
+function rosterClass_(name) { return ROSTER_CLASSES.find(c => c.name === name) || null; }
+function rosterBook_() { return SpreadsheetApp.openById(ROSTER_ID); }
+// 'yyyy-MM-dd'（ジャカルタの日付）→ その日の 0:00（ジャカルタ時間）
+function wibDate_(ds) { return new Date(ds + 'T00:00:00+07:00'); }
+function wibLabel_(ds) {
+  if (!ds) return '';
+  const d = new Date(ds + 'T12:00:00+07:00');
+  return Utilities.formatDate(d, 'Asia/Jakarta', 'M/d') + '（' + '月火水木金土日'.charAt(Number(Utilities.formatDate(d, 'Asia/Jakarta', 'u')) - 1) + '）';
+}
+
+// 授業日の表（「集計」）と担当（「時間割」のクラス一覧）。10分覚えておく
+// → { クラス名: { day, teacher, times, dates: ['2026-12-14', …] } }
+function rosterPlan_(book) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('rost_plan');
+  if (hit) return JSON.parse(hit);
+  book = book || rosterBook_();
+  const tz = book.getSpreadsheetTimeZone();
+  const v = book.getSheetByName(ROSTER_PLAN_SHEET).getDataRange().getValues();
+  const plan = {};
+  // 「回数」と書いてあるセルの行が見出し。その右の日付が授業日
+  let hr = -1, hc = -1;
+  for (let r = 0; r < v.length && hr < 0; r++) for (let c = 0; c < v[r].length; c++) if (str_(v[r][c]) === '回数') { hr = r; hc = c; break; }
+  if (hr < 0) throw new Error('「集計」シートに「回数」の見出しがありません');
+  for (let r = hr + 1; r < v.length; r++) {
+    const name = str_(v[r][0]);
+    if (!rosterClass_(name)) continue;
+    const dates = [];
+    for (let c = hc + 1; c < v[r].length; c++) {
+      // 「1回目」は数字 1 に「回目」の表示形式をつけたセル（文字の「1回目」でもよい）
+      const x = v[r][c];
+      const no = typeof x === 'number' ? x : Number((str_(x).match(/^(\d+)回目$/) || [])[1]);
+      const d = v[hr][c];
+      if (no >= 1 && no <= ROSTER_TIMES && no === Math.floor(no) && isDate_(d)) dates[no - 1] = Utilities.formatDate(d, tz, 'yyyy-MM-dd');
+    }
+    plan[name] = { day: '', teacher: '', times: Math.min(dates.length, ROSTER_TIMES), dates: dates.slice(0, ROSTER_TIMES).map(x => x || '') };
+  }
+  // 担当・曜日（時間割の「クラス一覧」の表。なくても動く）
+  try {
+    book.getSheetByName(ROSTER_TIMETABLE_SHEET).getDataRange().getValues().forEach(r => {
+      const p = plan[str_(r[0])];
+      if (p && str_(r[1]) && str_(r[2])) { p.day = str_(r[1]); p.teacher = str_(r[2]); }
+    });
+  } catch (e) {}
+  try { cache.put('rost_plan', JSON.stringify(plan), 600); } catch (e) {}
+  return plan;
+}
+
+// 第n回（1から）の宿題の期限。次の授業の前日 23:59（＝次の授業の日の 0:00）、最後の回は授業の7日後の 0:00
+function rosterDeadline_(p, n) {
+  const ds = p.dates[n - 1];
+  if (!ds) return null;
+  if (n < p.times && p.dates[n]) return wibDate_(p.dates[n]);
+  return new Date(wibDate_(ds).getTime() + 7 * 86400000);
+}
+
+// 「記録」シートを読む → { sh, rows: [{ r(シートの行), cls, id, name, state, att[6], hw[6], hwNote[6] }] }
+function rosterRead_(book) {
+  const sh = book.getSheetByName(ROSTER_SHEET);
+  const last = sh.getLastRow();
+  const n = last - ROSTER_FIRST_ROW + 1;
+  if (n < 1) return { sh: sh, rows: [] };
+  const v = sh.getRange(ROSTER_FIRST_ROW, 1, n, ROSTER_COL.hw + ROSTER_TIMES - 1).getValues();
+  const notes = sh.getRange(ROSTER_FIRST_ROW, ROSTER_COL.hw, n, ROSTER_TIMES).getNotes();
+  const rows = [];
+  v.forEach((x, i) => {
+    const id = str_(x[ROSTER_COL.id - 1]).toUpperCase();
+    if (!id) return;
+    rows.push({ r: ROSTER_FIRST_ROW + i, cls: str_(x[ROSTER_COL.cls - 1]), id: id, name: str_(x[ROSTER_COL.name - 1]),
+                state: str_(x[ROSTER_COL.state - 1]),
+                att: x.slice(ROSTER_COL.att - 1, ROSTER_COL.att - 1 + ROSTER_TIMES).map(str_),
+                hw: x.slice(ROSTER_COL.hw - 1, ROSTER_COL.hw - 1 + ROSTER_TIMES).map(str_),
+                hwNote: notes[i].map(str_) });
+  });
+  return { sh: sh, rows: rows };
+}
+// 宿題のセルが自動で入れたもの（または空）か。先生が直したセルは false
+function hwIsAuto_(val, note) { return val === '' || note === ROSTER_AUTO + val; }
+
+// ---- 先生の「オンライン授業名簿」画面 ----
+// POST action=troster k=先生キー [cls=クラス名]
+//   cls なし → クラスの一覧。cls あり → そのクラスの生徒（名前・出席・宿題。テストの点は出さない）
+function rosterView_(p) {
+  const t = teacherFromKey_(p.k);
+  if (!t) return { ok: false, reason: 'auth' };
+  const book = rosterBook_();
+  const plan = rosterPlan_(book);
+  const data = rosterRead_(book);
+  const classes = ROSTER_CLASSES.map(c => {
+    const pl = plan[c.name] || { day: '', teacher: '', times: 0, dates: [] };
+    return { name: c.name, day: pl.day, teacher: pl.teacher, times: pl.times,
+             dates: pl.dates.map(wibLabel_), days: pl.dates, count: data.rows.filter(r => r.cls === c.name).length,
+             autoHw: c.shift !== null };
+  });
+  const cls = str_(p.cls);
+  if (!cls) return { ok: true, classes: classes };
+  if (!rosterClass_(cls)) return { ok: false, reason: 'class' };
+  const students = data.rows.filter(r => r.cls === cls).map(r => ({
+    id: r.id, name: r.name, state: r.state, att: r.att, hw: r.hw,
+    hwAuto: r.hw.map((v, i) => v !== '' && r.hwNote[i] === ROSTER_AUTO + v)
+  }));
+  return { ok: true, classes: classes, cls: cls, students: students };
+}
+
+// POST action=trsave k=先生キー cls=クラス名 changes=[{ id, k: 'att'|'hw', n: 1〜6, old: 読みこんだときの値, v: 新しい値 }]
+//   読みこんだあとにシートが変わっていたセルは書かない（conflicts で返す）。宿題の v='' は「自動にもどす」
+function rosterSave_(p) {
+  const t = teacherFromKey_(p.k);
+  if (!t) return { ok: false, reason: 'auth' };
+  const cls = str_(p.cls);
+  const cfg = rosterClass_(cls);
+  if (!cfg) return { ok: false, reason: 'class' };
+  let changes;
+  try { changes = JSON.parse(str_(p.changes) || '[]'); } catch (e) { return { ok: false, reason: 'data' }; }
+  if (!Array.isArray(changes) || changes.length > 300) return { ok: false, reason: 'data' };
+  for (const c of changes) {
+    const n = Number(c && c.n);
+    const ok = c && (c.k === 'att' || c.k === 'hw') && n >= 1 && n <= ROSTER_TIMES &&
+               (c.v === '' || (c.k === 'att' ? ROSTER_ATT : ROSTER_HW).indexOf(c.v) >= 0) && ID_RE.test(str_(c.id).toUpperCase());
+    if (!ok) return { ok: false, reason: 'data' };
+  }
+  const stamp = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy/MM/dd HH:mm');
+  const conflicts = [];
+  let saved = 0, needSync = false;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const book = rosterBook_();
+    const data = rosterRead_(book);
+    const logs = [];
+    changes.forEach(c => {
+      const id = str_(c.id).toUpperCase(), n = Number(c.n);
+      const row = data.rows.find(r => r.cls === cls && r.id === id);
+      if (!row) { conflicts.push({ id: id, k: c.k, n: n, now: null }); return; }
+      const now = (c.k === 'att' ? row.att : row.hw)[n - 1];
+      if (now !== str_(c.old)) { conflicts.push({ id: id, k: c.k, n: n, now: now }); return; }
+      if (now === c.v && c.k === 'att') return;
+      const col = (c.k === 'att' ? ROSTER_COL.att : ROSTER_COL.hw) + n - 1;
+      const cell = data.sh.getRange(row.r, col);
+      cell.setValue(c.v);
+      if (c.k === 'hw') {
+        cell.setNote(c.v === '' ? '' : '手入力：' + t.name + ' ' + stamp);
+        if (c.v === '') needSync = true;   // 自動にもどした → すぐ自動で入れなおす
+      }
+      logs.push([new Date(), t.name, t.email, cls, id, row.name, (c.k === 'att' ? '出席' : '宿題') + ' 第' + n + '回', now, c.v === '' ? '（自動にもどす）' : c.v]);
+      saved++;
+    });
+    if (logs.length) {
+      const log = book.getSheetByName(ROSTER_LOG_SHEET) || ensure_(book, ROSTER_LOG_SHEET,
+        ['日時', '先生', 'メール', 'クラス', '生徒ID', '名前', '項目', '前', '後']);
+      log.getRange(log.getLastRow() + 1, 1, logs.length, logs[0].length).setValues(logs.map(r => r.map(safeCell_)));
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  CacheService.getScriptCache().remove('rost_rows');
+  if (needSync) { try { rosterSync_(false); } catch (e) { console.error(e); } }
+  console.log('オンライン授業名簿: ' + t.email + ' ' + cls + ' ' + saved + 'セル' + (conflicts.length ? '（ぶつかり ' + conflicts.length + '）' : ''));
+  const out = rosterView_({ k: p.k, cls: cls });
+  out.saved = saved;
+  out.conflicts = conflicts;
+  return out;
+}
+
+// ---- 生徒のホームの「オンライン授業の出席」 ----
+// POST action=sattend k=生徒キー → { ok, classes: [{ cls, items: [{ n, date, att, hw }] }] }（名簿にいなければ classes: []）
+function studentAttend_(p) {
+  const st = studentFromKey_(p.k);
+  if (!st) return { ok: false, reason: 'auth' };
+  const cache = CacheService.getScriptCache();
+  let all = null;
+  try { all = JSON.parse(cache.get('rost_rows') || 'null'); } catch (e) {}
+  if (!all) {
+    const book = rosterBook_();
+    all = rosterRead_(book).rows.map(r => ({ cls: r.cls, id: r.id, att: r.att, hw: r.hw }));
+    try { cache.put('rost_rows', JSON.stringify(all), 300); } catch (e) {}
+  }
+  const mine = all.filter(r => r.id === st.student.id && rosterClass_(r.cls));
+  if (!mine.length) return { ok: true, classes: [] };
+  const plan = rosterPlan_();
+  return { ok: true, classes: mine.map(r => {
+    const pl = plan[r.cls] || { times: ROSTER_TIMES, dates: [] };
+    const items = [];
+    for (let n = 1; n <= (pl.times || ROSTER_TIMES); n++) {
+      if (r.att[n - 1] === '－' && (r.hw[n - 1] === '－' || r.hw[n - 1] === '')) continue;   // 対象外の回は出さない
+      items.push({ n: n, date: wibLabel_(pl.dates[n - 1]), att: r.att[n - 1], hw: r.hw[n - 1] });
+    }
+    return { cls: r.cls, items: items };
+  }) };
+}
+
+// ---- 自動：「ポータル結果」を写す＋宿題の ◎△× を入れる ----
+// dry=true のときは数えるだけでシートは変えない
+function rosterSync_(dry) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const book = rosterBook_();
+    const plan = rosterPlan_(book);
+    const data = rosterRead_(book);
+    // 1回目の結果（このスプレッドシートの「オンライン授業 結果」）。生徒ID|コース|テストの回 → 行
+    const resSh = SpreadsheetApp.getActive().getSheetByName(ONLINE_RESULT_SHEET);
+    const first = {};
+    if (resSh && resSh.getLastRow() > 1) {
+      resSh.getRange(2, 1, resSh.getLastRow() - 1, RESULT_HEAD.length).getValues().forEach(r => {
+        const course = ONLINE_COURSES.find(c => c.ja === str_(r[4]));
+        const when = isDate_(r[0]) ? r[0] : null;
+        if (!course || !when) return;
+        const key = str_(r[1]).toUpperCase() + '|' + course.id + '|' + Number(r[5]);
+        if (!first[key] || first[key][0] > when) first[key] = r;
+      });
+    }
+    const now = new Date();
+    const outRows = [];
+    const hwSet = [];   // [シートの行, 列, 値, メモ]
+    data.rows.forEach(row => {
+      const cfg = rosterClass_(row.cls);
+      const pl = plan[row.cls];
+      if (!cfg || cfg.shift === null || !pl) return;
+      for (let n = 1; n <= pl.times; n++) {
+        const hit = first[row.id + '|' + cfg.course + '|' + (n + cfg.shift)];
+        if (hit) { const c = hit.slice(); c[5] = n; outRows.push(c); }
+        // 宿題
+        const val = row.hw[n - 1], note = row.hwNote[n - 1];
+        if (!hwIsAuto_(val, note)) continue;    // 先生が入れた・直したセルはそのまま
+        let want = '';
+        const dl = rosterDeadline_(pl, n);
+        if (row.att[n - 1] === '－') want = '－';
+        else if (hit) want = dl && hit[0] >= dl ? '△' : '◎';
+        else if (dl && now >= dl) want = '×';
+        if (want !== val || (want && note !== ROSTER_AUTO + want)) {
+          hwSet.push([row.r, ROSTER_COL.hw + n - 1, want, want ? ROSTER_AUTO + want : '']);
+        }
+      }
+    });
+    outRows.sort((a, b) => a[0] - b[0]);
+    // ポータル結果：中身がちがうときだけ書きなおす
+    const out = book.getSheetByName(ROSTER_RESULT_SHEET) || (dry ? null : ensure_(book, ROSTER_RESULT_SHEET, RESULT_HEAD));
+    const oldN = out ? Math.max(out.getLastRow() - 1, 0) : 0;
+    const old = oldN ? out.getRange(2, 1, oldN, RESULT_HEAD.length).getValues() : [];
+    const sameRes = JSON.stringify(old) === JSON.stringify(outRows);
+    if (!dry) {
+      if (!sameRes) {
+        if (oldN) out.getRange(2, 1, oldN, RESULT_HEAD.length).clearContent();
+        if (outRows.length) out.getRange(2, 1, outRows.length, RESULT_HEAD.length).setValues(outRows);
+      }
+      hwSet.forEach(x => { const c = data.sh.getRange(x[0], x[1]); c.setValue(x[2]); c.setNote(x[3]); });
+      if (hwSet.length) CacheService.getScriptCache().remove('rost_rows');
+    }
+    const msg = 'オンライン授業名簿：ポータル結果 ' + outRows.length + '行' + (sameRes ? '（変更なし）' : '') + '、宿題 ' + hwSet.length + 'セル' + (dry ? '（ためし：書いていません）' : '');
+    console.log(msg);
+    return { results: outRows.length, hw: hwSet.length, sameRes: sameRes };
+  } finally {
+    lock.releaseLock();
+  }
+}
+// 1時間ごとのトリガーから呼ばれる（手で実行してもよい）
+function rosterSync() { rosterSync_(false); }
+
+// 最初に1回だけ実行：1時間ごとの rosterSync を設定し、いまある結果を「ポータル結果」に写す
+function setupRoster() {
+  if (!ScriptApp.getProjectTriggers().some(tr => tr.getHandlerFunction() === 'rosterSync')) {
+    ScriptApp.newTrigger('rosterSync').timeBased().everyHours(1).create();
+    console.log('1時間ごとの rosterSync を設定しました');
+  } else {
+    console.log('1時間ごとの rosterSync はもう設定されています');
+  }
+  CacheService.getScriptCache().removeAll(['rost_plan', 'rost_rows']);
+  rosterSync_(false);
+}
+
+// 動作確認用（シートは変えない）：クラス・授業日・宿題の期限・人数と、自動で入れる予定の数を出す
+function testRoster() {
+  CacheService.getScriptCache().removeAll(['rost_plan', 'rost_rows']);
+  const book = rosterBook_();
+  const plan = rosterPlan_(book);
+  const rows = rosterRead_(book).rows;
+  ROSTER_CLASSES.forEach(c => {
+    const p = plan[c.name];
+    if (!p) { console.log('❌ ' + c.name + '：「集計」シートにありません'); return; }
+    const dl = [];
+    for (let n = 1; n <= p.times; n++) {
+      const d = rosterDeadline_(p, n);
+      dl.push('第' + n + '回 ' + wibLabel_(p.dates[n - 1]) + '→期限 ' + (d ? Utilities.formatDate(new Date(d.getTime() - 60000), 'Asia/Jakarta', 'M/d HH:mm') : '？'));
+    }
+    console.log(c.name + '（' + p.day + '・' + p.teacher + '）' + rows.filter(r => r.cls === c.name).length + '人　' +
+                (c.shift === null ? '※テスト・宿題の自動はまだ（どのテストか未定）' : 'テスト ' + c.course + '-' + ('0' + (1 + c.shift)).slice(-2) + '〜') + '\n  ' + dl.join('\n  '));
+  });
+  const other = rows.filter(r => !rosterClass_(r.cls));
+  if (other.length) console.log('⚠ クラス名が6クラスのどれでもない行：' + other.map(r => r.r + '行目 ' + r.cls).join('、'));
+  rosterSync_(true);
 }
 
 // =====================================================================
