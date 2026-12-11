@@ -897,7 +897,7 @@
     const sel = $("tr-class");
     sel.replaceChildren();
     r.classes.forEach(c => {
-      const o = el("option", "", c.name + "（" + [c.day, c.teacher].filter(Boolean).join("・") + "　" + c.count + "人）");
+      const o = el("option", "", c.name);
       o.value = c.name;
       sel.append(o);
     });
