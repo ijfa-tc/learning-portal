@@ -100,7 +100,17 @@ const MINNA_MATOME_NAME = {
   M07: 'みんなの日本語 まとめ 43〜50課 テスト',
   M08: 'みんなの日本語 N4段階 総合（26〜50課） テスト'
 };
-const AUDIO_TAG_RE = /【([XY])(\d{2})-(\d{2})】/;                       // 問題文の【X05-01】＝音声 X05-01.mp3
+const AUDIO_TAG_RE = /【([XY])(\d{2})-(\d{2})】/;
+// オンライン授業のテスト（2026-12-11〜）。3コース×6回。問題は「オンライン授業 問題」シートに JSON で置く（正解もここだけ）
+const ONLINE_DATA_SHEET = 'オンライン授業 問題';                        // A テストID / B コース / C 回 / D〜 問題データ（JSON）
+const ONLINE_RESULT_SHEET = 'オンライン授業 結果';                      // 1回目の点数だけ1行（成績）
+const ONLINE_COURSES = [                                                // コース（並び順もこのとおり）
+  { id: 'pass', ja: '面接合格済みクラス', idn: 'Kelas Sudah Lulus Wawancara' },
+  { id: 'mensetsu', ja: '面接対策クラス', idn: 'Kelas Persiapan Wawancara' },
+  { id: 'a2', ja: 'A2対策クラス', idn: 'Kelas Persiapan A2' }
+];
+const ONLINE_TIMES = 6;                                                 // 各コース6回
+const ONLINE_RE = /^online-([a-z0-9]+-\d{2})$/;                         // 教材ID online-a2-01 → テストID a2-01                       // 問題文の【X05-01】＝音声 X05-01.mp3
 
 // =====================================================================
 // ポータルからの問い合わせ
@@ -114,6 +124,7 @@ function doGet(e) {
     else if (p.action === 'tsession') out = teacherSession_(String(p.t || ''));
     else if (p.action === 'cohorts') out = { cohorts: cohorts_() };
     else if (p.action === 'itest') out = { ok: false, reason: 'auth' };   // 問題はログインした人だけ（POST action=itest）
+    else if (p.action === 'otest') out = { ok: false, reason: 'auth' };   // 問題はログインした人だけ（POST action=otest）
     else if (p.action === 'minna') out = minnaOpen_(String(p.id || '').trim().toUpperCase(), String(p.cohort || '').trim().toUpperCase());
     else out = { error: 'unknown action' };
   } catch (err) {
@@ -132,7 +143,7 @@ function doPost(e) {
   const api = { feedback: saveFeedback_, tassign: assignView_, tsave: assignSave_, tlogout: teacherLogout_,
                 slogin: studentLogin_, scheck: studentCheck_, spw: studentPassword_, slogout: studentLogout_,
                 tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_,
-                msubmit: minnaSubmit_, jsubmit: jftSubmit_ }[p.action];
+                msubmit: minnaSubmit_, jsubmit: jftSubmit_, otest: onlineTestApi_, osubmit: onlineSubmit_ }[p.action];
   if (api) {
     let out;
     try { out = api(p); }
@@ -412,7 +423,9 @@ function getPortal_(cohortKey) {
     return (f && irodori.indexOf(f) < 0) ? Object.assign({}, m, { lock: true }) : m;
   }).sort(byOrder_);
 
-  const out = { categories, materials, assigned, minna, irodori };
+  // オンライン授業：指定されているテストID（a2-01 など）。ホームの「先生からの指定」にはそのまま出る（宿題なので）
+  const online = picked.map(m => (m.id.match(ONLINE_RE) || [])[1]).filter(Boolean);
+  const out = { categories, materials, assigned, minna, irodori, online };
   cache.put('portal_' + cohortKey, JSON.stringify(out), CACHE_SEC);
   return out;
 }
@@ -776,6 +789,193 @@ function testMinna() {
     const max = {};
     k.slots.forEach(vs => { const sec = MINNA_SEC[vs[0].sec]; max[sec] = (max[sec] || 0) + 1; });
     console.log(minnaTestName_(t) + '　' + JSON.stringify(max) + '　版 ' + k.ver);
+  });
+}
+
+// =====================================================================
+// オンライン授業のテスト（2026-12-11〜）
+// ・3コース（面接合格済み・面接対策・A2対策）×6回。教材リストの行は setupOnline が作る（教材ID online-a2-01 など、
+//   カテゴリーID online、公開OFF）。先生が「指定テストを選ぶ」で指定すると、生徒のホームの「先生からの指定」に出る
+// ・問題は「オンライン授業 問題」シートの D列から右に JSON（長いときは E・F…にわけて入れてよい。つなげて読む）。
+//   正解・解説もここだけに置き、ページには正解をわたさない。書き方は Claude プロジェクトの claude/online-class-handoff.md
+// ・成績：1回目だけ「オンライン授業 結果」シートに1行。受験ログには毎回1行（2回目からは練習）
+// =====================================================================
+function onlineTid_(v) { const t = str_(v).toLowerCase(); return /^[a-z0-9]+-\d{2}$/.test(t) ? t : ''; }
+// 教材リストの行（テストの名前は教材リストの名前を使う。指定テストの名前とそろえるため）
+function onlineMeta_(tid) {
+  const r = values_(SHEET.mat).find(x => str_(x[0]) === 'online-' + tid);
+  return r ? { nameJa: str_(r[2]), nameId: str_(r[3]), group: str_(r[9]) } : null;
+}
+// 問題データ（正解つき）。10分だけ覚えておく。まだ入っていなければ null
+function onlineData_(tid) {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get('od_' + tid);
+  if (hit) return JSON.parse(hit);
+  const sh = SpreadsheetApp.getActive().getSheetByName(ONLINE_DATA_SHEET);
+  if (!sh || sh.getLastRow() < 2) return null;
+  const width = Math.max(sh.getLastColumn(), 4);
+  const row = sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues().find(r => str_(r[0]).toLowerCase() === tid);
+  if (!row) return null;
+  const raw = row.slice(3).map(v => v === null || v === undefined ? '' : String(v)).join('').trim();
+  if (!raw) return null;
+  let d;
+  try { d = JSON.parse(raw); } catch (e) { console.error('オンライン授業 ' + tid + '：JSONが読めません ' + e.message); return { broken: true }; }
+  const out = onlineNormalize_(d);
+  try { cache.put('od_' + tid, JSON.stringify(out), 600); } catch (e) {}
+  return out;
+}
+// JSON → { title, titleId, intro, introId, ver, sections:[{name,nameId,help,helpId,items:[…]}] }。選択肢のある問題に n（1から）をつける
+function onlineNormalize_(d) {
+  let n = 0;
+  const sections = (Array.isArray(d.sections) ? d.sections : []).map(sec => ({
+    name: str_(sec.name), nameId: str_(sec.nameId), help: str_(sec.help), helpId: str_(sec.helpId),
+    items: (Array.isArray(sec.items) ? sec.items : []).map(it => {
+      const o = { text: str_(it.text), textId: str_(it.textId), ctx: str_(it.ctx), img: str_(it.img), audio: str_(it.audio),
+                  plays: Number(it.plays) > 0 ? Math.min(Number(it.plays), 9) : 2 };
+      if (Array.isArray(it.choices) && it.choices.length >= 2) {
+        o.n = ++n;
+        o.choices = it.choices.map(str_);
+        o.answer = Number(it.answer);
+        o.exp = str_(it.exp); o.expId = str_(it.expId);
+      }
+      return o;
+    })
+  }));
+  return { title: str_(d.title), titleId: str_(d.titleId), intro: str_(d.intro), introId: str_(d.introId),
+           credit: str_(d.credit), ver: str_(d.version), sections: sections };
+}
+// 見られるのは：その期に指定されている生徒、または先生（確認用に全部）
+function onlineWho_(p, tid) {
+  const st = studentFromKey_(p.k);
+  if (st) return (getPortal_(st.student.cohortKey).online || []).indexOf(tid) >= 0 ? { st: st } : { reason: 'not_assigned' };
+  return teacherFromKey_(p.k) ? { teacher: true } : { reason: 'auth' };
+}
+function onlineTestApi_(p) {
+  const tid = onlineTid_(p.t);
+  const meta = tid && onlineMeta_(tid);
+  if (!meta) return { ok: false, reason: 'test' };
+  const who = onlineWho_(p, tid);
+  if (who.reason) return { ok: false, reason: who.reason };
+  const d = onlineData_(tid);
+  if (!d || d.broken) return { ok: false, reason: d ? 'broken' : 'not_ready', title: meta.nameJa };
+  // 正解・解説をはずして返す
+  const sections = d.sections.map(sec => Object.assign({}, sec, {
+    items: sec.items.map(it => { const o = Object.assign({}, it); delete o.answer; delete o.exp; delete o.expId; return o; })
+  }));
+  return { ok: true, tid: tid, title: meta.nameJa, titleId: meta.nameId, sub: d.title, subId: d.titleId,
+           intro: d.intro, introId: d.introId, credit: d.credit, ver: d.ver, sections: sections };
+}
+function onlineSubmit_(p) {
+  const tid = onlineTid_(p.t);
+  const meta = tid && onlineMeta_(tid);
+  if (!meta) return { ok: false, reason: 'test' };
+  const who = onlineWho_(p, tid);
+  if (who.reason) return { ok: false, reason: who.reason };
+  const aid = str_(p.aid);
+  if (!/^[0-9a-f-]{36}$/i.test(aid)) return { ok: false, reason: 'aid' };
+  const cache = CacheService.getScriptCache();
+  const again = cache.get('osub_' + aid);
+  if (again) return JSON.parse(again);   // 同じ受験を2回送った（電波が悪くて送りなおした）→ 前の結果を返す
+  const d = onlineData_(tid);
+  if (!d || d.broken) return { ok: false, reason: 'not_ready' };
+  let ans = {};
+  try { ans = JSON.parse(str_(p.ans) || '{}'); } catch (e) { return { ok: false, reason: 'ans' }; }
+
+  // 採点：1問1点。分類（セクション名）ごとに数える
+  const score = {}, max = {}, order = [], items = [];
+  d.sections.forEach(sec => sec.items.forEach(it => {
+    if (!it.n) return;
+    const name = sec.name || '問題';
+    if (order.indexOf(name) < 0) { order.push(name); score[name] = 0; max[name] = 0; }
+    max[name]++;
+    const me = Number(ans[it.n]) || 0;
+    const ok = me >= 1 && me === it.answer;
+    if (ok) score[name]++;
+    items.push({ n: it.n, ok: ok, a: it.answer, exp: it.exp, expId: it.expId });
+  }));
+  let total = 0, maxTotal = 0;
+  order.forEach(x => { total += score[x]; maxTotal += max[x]; });
+  const detail = order.map(x => x + ' ' + score[x] + '/' + max[x]).join('、');
+  const receipt = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'MMdd-HHmm') + '-' + Utilities.getUuid().slice(0, 4).toUpperCase();
+  const sec = Math.max(0, Math.round(Number(p.sec) || 0));
+
+  let first = false, attempt = 0;
+  if (who.st) {
+    const s = who.st.student;
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try {
+      const ss = SpreadsheetApp.getActive();
+      const log = ss.getSheetByName(ITEST_LOG) || ensure_(ss, ITEST_LOG,
+        ['受験日時', '生徒ID', '期生', '名前', 'テスト名', 'フォームID', '問題の版', '合計', '満点', '内訳', '何回目', '成績/練習', 'かかった秒', '受付番号', '解答']);
+      attempt = 1 + (log.getLastRow() > 1 ? log.getRange(2, 2, log.getLastRow() - 1, 5).getValues()
+        .filter(r => str_(r[0]) === s.id && str_(r[4]) === 'online-' + tid).length : 0);
+      first = attempt === 1;
+      if (first) {
+        const course = ONLINE_COURSES.find(c => tid.indexOf(c.id + '-') === 0);
+        const res = ss.getSheetByName(ONLINE_RESULT_SHEET) || ensure_(ss, ONLINE_RESULT_SHEET,
+          ['受験日時', '生徒ID', '期生', '名前', 'コース', '回', 'テスト名', '合計', '満点', '正解率', '内訳', 'かかった秒', '受付番号']);
+        res.appendRow([new Date(), s.id, s.cohortKey, s.name, course ? course.ja : '', Number(tid.slice(-2)), meta.nameJa,
+                       total, maxTotal, maxTotal ? Math.round(total / maxTotal * 100) / 100 : 0, detail, sec, receipt]);
+      }
+      log.appendRow([new Date(), s.id, s.cohortKey, s.name, meta.nameJa, 'online-' + tid, d.ver,
+                     total, maxTotal, detail, attempt, first ? '成績' : '練習', sec, receipt, JSON.stringify(ans).slice(0, 40000)]);
+    } finally {
+      lock.releaseLock();
+    }
+    console.log('オンライン授業: ' + s.id + ' ' + meta.nameJa + ' ' + total + '/' + maxTotal + (first ? '（成績）' : '（練習）'));
+  }
+  const out = { ok: true, receipt: receipt, total: total, max: maxTotal, first: first, attempt: attempt, teacher: !!who.teacher,
+                detail: order.map(x => ({ sec: x, score: score[x], max: max[x] })), items: items };
+  try { cache.put('osub_' + aid, JSON.stringify(out), 21600); } catch (e) {}
+  return out;
+}
+
+// 最初に1回だけ実行（何回実行しても同じ行は増えない）
+// ・「オンライン授業 問題」シート（3コース×6回＝18行。D列に問題データを入れる）と「オンライン授業 結果」シートを作る
+// ・教材リストに18行（カテゴリーID online、公開OFF）を足す → 先生の「指定テストを選ぶ」の「オンライン授業」に出る
+function setupOnline() {
+  const ss = SpreadsheetApp.getActive();
+  const data = ensure_(ss, ONLINE_DATA_SHEET, ['テストID', 'コース', '回', '問題データ（JSON。長いときは右のセルにつづけて入れる）']);
+  ensure_(ss, ONLINE_RESULT_SHEET, ['受験日時', '生徒ID', '期生', '名前', 'コース', '回', 'テスト名', '合計', '満点', '正解率', '内訳', 'かかった秒', '受付番号']);
+  const have = new Set(data.getLastRow() > 1 ? data.getRange(2, 1, data.getLastRow() - 1, 1).getValues().map(r => str_(r[0]).toLowerCase()) : []);
+  const known = new Set(values_(SHEET.mat).map(r => str_(r[0])));
+  const addData = [], addMat = [];
+  ONLINE_COURSES.forEach((c, ci) => {
+    for (let no = 1; no <= ONLINE_TIMES; no++) {
+      const tid = c.id + '-' + ('0' + no).slice(-2);
+      if (!have.has(tid)) addData.push([tid, c.ja, no]);
+      if (!known.has('online-' + tid)) {
+        addMat.push(['online-' + tid, 'online', 'オンライン授業 ' + c.ja + ' 第' + no + '回', 'Kelas Online ' + c.idn.replace(/^Kelas /, '') + ' – Pertemuan ' + no,
+                     'site', 'online.html?t=' + tid, false, (ci + 1) * 100 + no, '自動追加（オンライン授業）', c.ja + ' / ' + c.idn]);
+      }
+    }
+  });
+  if (addData.length) data.getRange(lastRow_(data) + 1, 1, addData.length, 3).setValues(addData);
+  data.getRange('D:D').setWrap(false);
+  if (addMat.length) { const sh = sheet_(SHEET.mat); sh.getRange(lastRow_(sh) + 1, 1, addMat.length, addMat[0].length).setValues(addMat); }
+  CacheService.getScriptCache().remove('portal_GUEST');
+  console.log('オンライン授業：問題シートに ' + addData.length + ' 行、教材リストに ' + addMat.length + ' 行を足しました');
+}
+// 動作確認用：入っている問題データが読めるか、問題の数・正解の番号がおかしくないかを見る（記録はしない）
+function checkOnline() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(ONLINE_DATA_SHEET);
+  if (!sh) { console.log('「' + ONLINE_DATA_SHEET + '」シートがありません。setupOnline を実行してください'); return; }
+  sh.getRange(2, 1, Math.max(sh.getLastRow() - 1, 1), 1).getValues().forEach(r => {
+    const tid = onlineTid_(r[0]);
+    if (!tid) return;
+    CacheService.getScriptCache().remove('od_' + tid);
+    const d = onlineData_(tid);
+    if (!d) { console.log(tid + '：まだ入っていません'); return; }
+    if (d.broken) { console.log(tid + '：❌ JSONが読めません（カッコ・カンマ・" を確かめてください）'); return; }
+    const bad = [], secs = {};
+    let q = 0;
+    d.sections.forEach(s => s.items.forEach(it => {
+      if (!it.n) return;
+      q++; secs[s.name] = (secs[s.name] || 0) + 1;
+      if (!(it.answer >= 1 && it.answer <= it.choices.length)) bad.push(it.n + '番（answer がおかしい）');
+    }));
+    console.log(tid + '：' + q + '問 ' + JSON.stringify(secs) + '　版 ' + (d.ver || '（なし）') + (bad.length ? '　❌ ' + bad.join('、') : '　✓'));
   });
 }
 

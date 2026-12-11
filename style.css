@@ -358,3 +358,10 @@ a.btn { text-decoration: none; }
 .it-home { display: block; text-align: center; text-decoration: none; margin: 24px 0; }
 .it-credit { color: var(--muted); font-size: 13px; text-align: center; margin: 32px 0 16px; }
 ruby rt { font-size: 0.55em; }
+
+/* オンライン授業のテスト（online.html）：読解の文章・資料の箱 */
+.it-ctx { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin: 0 0 10px; font-size: 16px; line-height: 1.9; white-space: normal; }
+.it-rv-head { margin: 8px 0; }
+.it-rv-more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.it-rv-note .id-text { display: block; }
+.it-title .id-text, .it-sec-title .id-text, .it-rv-sec .id-text, #it-sub .id-text, #it-intro-text .id-text, .it-help .id-text { display: block; }
