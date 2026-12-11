@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>オンライン授業 テスト | IJFA Learning Portal</title>
-  <link rel="stylesheet" href="style.css?v=20261211a">
+  <link rel="stylesheet" href="style.css?v=20261211b">
 </head>
 <body>
   <!-- オンライン授業のテスト（宿題）。ポータルの「先生からの指定」から online.html?t=a2-01 などで開く。
@@ -31,6 +31,7 @@
         <li class="it-has-audio">「音のテスト」を押して、音が聞こえるか確かめてください。<span class="id-text">Tekan "Tes suara" dan pastikan suaranya terdengar.</span></li>
         <li class="it-has-audio">聴解の音声は、決まった回数（ふつう2回）まで聞けます。<span class="id-text">Audio choukai hanya bisa diputar beberapa kali (biasanya 2 kali).</span></li>
         <li>とちゅうでやめても、このスマホなら続きからできます。<span class="id-text">Kalau berhenti di tengah, bisa dilanjutkan di HP ini.</span></li>
+        <li id="it-limit-line" hidden></li>
         <li>成績になるのは1回目だけです。<span class="id-text">Hanya percobaan pertama yang menjadi nilai.</span></li>
       </ol>
       <button id="it-beep" class="btn it-has-audio" type="button">🔊 音のテスト <span class="id-text">Tes suara</span></button>
@@ -38,7 +39,8 @@
       <button id="it-start" class="btn btn-main" type="button">はじめる <span class="id-text">Mulai</span></button>
     </section>
 
-    <!-- 2. 問題 -->
+    <!-- 2. 問題（1回目に制限時間があるときは、上に残り時間を出す） -->
+    <div id="it-timer" class="it-timer" hidden>⏱ のこり <b id="it-timer-text"></b> <span class="id-text">Sisa waktu</span></div>
     <form id="it-form" novalidate hidden>
       <div id="it-body"></div>
       <div id="it-check" class="it-box it-check" hidden>
@@ -56,10 +58,13 @@
     <section id="it-result" hidden>
       <div class="it-score">
         <p class="it-score-num"><span id="it-total"></span><small> / <span id="it-max"></span></small></p>
+        <p id="it-pct" class="it-pct"></p>
         <p id="it-kind" class="it-kind"></p>
         <div id="it-secs" class="it-secs"></div>
         <p id="it-receipt" class="pw-hint"></p>
       </div>
+      <p id="it-again" class="it-again" hidden></p>
+      <button id="it-retry" class="btn btn-main it-retry" type="button" hidden>もう一度 やる（時間制限なし） <span class="id-text">Kerjakan lagi (tanpa batas waktu)</span></button>
       <h2 class="h2">答えあわせ <span class="id-text">Pembahasan</span></h2>
       <div id="it-review"></div>
       <a class="btn btn-main it-home" href="./">ポータルへもどる <span class="id-text">Kembali ke portal</span></a>
@@ -69,6 +74,6 @@
   </main>
 
   <script src="config.js"></script>
-  <script src="online.js?v=20261211a"></script>
+  <script src="online.js?v=20261211b"></script>
 </body>
 </html>

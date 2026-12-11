@@ -365,3 +365,17 @@ ruby rt { font-size: 0.55em; }
 .it-rv-more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .it-rv-note .id-text { display: block; }
 .it-title .id-text, .it-sec-title .id-text, .it-rv-sec .id-text, #it-sub .id-text, #it-intro-text .id-text, .it-help .id-text { display: block; }
+
+/* オンライン授業：制限時間・絵の選択肢・もう一度（2026-12-11） */
+.it-timer { position: sticky; top: 0; z-index: 5; background: var(--main); color: #fff; text-align: center; padding: 8px 12px; border-radius: 0 0 var(--radius) var(--radius); font-size: 18px; margin: 0 0 8px; }
+.it-timer .id-text { color: #fff; opacity: .85; font-size: 13px; }
+.it-timer-low { background: var(--error); }
+.it-choices.it-pics { grid-template-columns: 1fr 1fr; }
+.it-choice.it-pic { flex-wrap: wrap; align-items: flex-start; }
+.it-plab { font-weight: bold; }
+.it-cimg { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; }
+.it-cimg-mini { height: 56px; width: auto; vertical-align: middle; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.it-pct { margin: 4px 0; font-weight: bold; }
+.it-again { background: var(--ng-bg); border: 2px solid var(--error); border-radius: var(--radius); padding: 12px; margin: 12px 0; text-align: center; font-size: 18px; font-weight: bold; }
+.it-again .id-text { display: block; font-size: 15px; }
+.it-retry { display: block; width: 100%; margin: 8px 0 16px; }

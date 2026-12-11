@@ -10,9 +10,11 @@
   const tid = (new URLSearchParams(location.search).get("t") || "").toLowerCase();
   let student = null;   // { id, name, cohort, key, until }
   let test = null;      // GAS からの問題
-  let draft = null;     // { aid, ans: { 問題番号: 選んだ番号(1〜) }, plays: { 音声URL: 回数 }, started }
+  let draft = null;     // { aid, ans: { 問題番号: 選んだ番号(1〜) }, plays: { 音声URL: 回数 }, started, begun, deadline }
   const audios = {};    // 音声URL → Audio
   let playing = null;
+  let locked = false;   // 時間切れ・送信中は答えを変えられない
+  let clock = null;     // 残り時間のタイマー
 
   // ---- 小さな道具 ----
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
@@ -74,12 +76,72 @@
     let hasAudio = false;
     eachItem(it => { if (it.audio) hasAudio = true; });
     document.querySelectorAll(".it-has-audio").forEach(x => { x.hidden = !hasAudio; });
+    // 制限時間の説明（1回目だけ。2回目からは時間制限なし）
+    if (test.limit) {
+      const li = $("it-limit-line");
+      li.innerHTML = test.timed
+        ? "<b>1回目は 制限時間が あります：" + test.limit + "分</b>。時間になると、自動で 送信します。<span class=\"id-text\">Percobaan pertama ada batas waktu: " + test.limit + " menit. Jika waktu habis, jawaban otomatis terkirim.</span>"
+        : student
+        ? "2回目からは 時間制限は ありません。何回でも できます。<span class=\"id-text\">Mulai percobaan ke-2 tidak ada batas waktu. Boleh dikerjakan berkali-kali.</span>"
+        : "生徒の1回目は " + test.limit + "分の制限時間があります（先生の確認用の画面では時間は数えません）。<span class=\"id-text\">Percobaan pertama siswa: " + test.limit + " menit.</span>";
+      li.hidden = false;
+    }
 
     const old = loadDraft();
-    draft = old && old.aid && old.ver === test.ver ? old : { aid: uuid(), ans: {}, plays: {}, started: Date.now(), ver: test.ver };
+    draft = old && old.aid && old.ver === test.ver && !!old.timed === !!test.timed ? old
+      : { aid: uuid(), ans: {}, plays: {}, started: Date.now(), ver: test.ver, timed: !!test.timed };
     preloadAudio();
-    if (old && draft === old && Object.keys(old.ans || {}).length) { showTest(); return; }   // 途中だったら、つづきから
+    if (old && draft === old && (old.begun || Object.keys(old.ans || {}).length)) {   // 途中だったら、つづきから
+      if (test.timed) await syncTimer();
+      showTest();
+      return;
+    }
     $("it-intro").hidden = false;
+  }
+
+  // ---- 制限時間（1回目だけ）----
+  // 「はじめる」を押した時間は GAS が覚える（スマホの時計がずれていても、ページを開きなおしても同じ時間で終わる）
+  async function syncTimer() {
+    const full = test.limit * 60000;
+    let end = Date.now() + full;
+    try {
+      const res = await fetch(API_URL, { method: "POST", body: new URLSearchParams({ action: "ostart", k: student.key, t: tid }) });
+      const r = await res.json();
+      if (r && r.ok && r.startedAt && r.now) end = Date.now() + (r.startedAt + full - r.now);
+    } catch (e) {}
+    draft.deadline = draft.deadline ? Math.min(draft.deadline, end) : end;
+    saveDraft();
+  }
+  function fmt(ms) {
+    const t = Math.max(0, Math.ceil(ms / 1000));
+    return Math.floor(t / 60) + ":" + ("0" + (t % 60)).slice(-2);
+  }
+  function startClock() {
+    if (!test.timed || !draft.deadline) return;
+    const bar = $("it-timer");
+    bar.hidden = false;
+    const tick = () => {
+      const left = draft.deadline - Date.now();
+      $("it-timer-text").textContent = fmt(left);
+      bar.classList.toggle("it-timer-low", left <= 3 * 60000);
+      if (left <= 0) { clearInterval(clock); clock = null; timeUp(); }
+    };
+    clearInterval(clock);
+    clock = setInterval(tick, 1000);
+    tick();
+  }
+  function stopClock() { clearInterval(clock); clock = null; $("it-timer").hidden = true; }
+  function timeUp() {
+    locked = true;
+    Object.values(audios).forEach(a => { try { a.pause(); } catch (e) {} });
+    playing = null;
+    document.querySelectorAll("#it-form input, .it-play").forEach(x => { x.disabled = true; });
+    $("it-send").hidden = true;
+    $("it-check-text").innerHTML = "⏰ 時間です。答えを 送信します。<span class=\"id-text\">Waktu habis. Jawaban dikirim.</span>";
+    $("it-cancel").hidden = true;
+    $("it-check").hidden = false;
+    $("it-check").scrollIntoView({ block: "center" });
+    send();
   }
 
   // 音声の場所：http から始まればそのまま、ほかはこのページと同じ場所
@@ -116,7 +178,14 @@
       o.start(); o.stop(ctx.currentTime + 0.8);
     } catch (e) {}
   });
-  $("it-start").addEventListener("click", () => { draft.started = Date.now(); saveDraft(); showTest(); });
+  $("it-start").addEventListener("click", async () => {
+    $("it-start").disabled = true;
+    draft.started = Date.now();
+    draft.begun = true;
+    if (test.timed) { loading(true); await syncTimer(); loading(false); }
+    saveDraft();
+    showTest();
+  });
 
   // ---- 問題を出す ----
   function showTest() {
@@ -140,6 +209,7 @@
     $("it-send").hidden = !student;
     if (!student) $("it-send-msg").textContent = "先生の確認用なので送信できません / Tampilan guru, tidak bisa mengirim";
     window.scrollTo(0, 0);
+    startClock();
   }
 
   function mediaView(box, it) {
@@ -159,20 +229,27 @@
     if (showAudio) box.append(audioButton(it.audio, it.plays || 2));
     if (it.text) box.append(el("p", "it-q", (it.n ? "<b>" + it.n + ".</b> " : "") + two(it.text, it.textId)));
     if (it.choices) {
-      const list = el("div", "it-choices");
+      const list = el("div", "it-choices" + (it.cimg ? " it-pics" : ""));
       it.choices.forEach((c, i) => {
-        const lab = el("label", "it-choice");
+        const lab = el("label", "it-choice" + (it.cimg ? " it-pic" : ""));
         const inp = document.createElement("input");
         inp.type = "radio";
         inp.name = "q" + it.n;
         inp.value = String(i + 1);
         inp.checked = draft.ans[it.n] === i + 1;
         inp.addEventListener("change", () => {
+          if (locked) return;
           draft.ans[it.n] = i + 1;
           box.classList.remove("it-missing");
           saveDraft();
         });
-        lab.append(inp, el("span", "", ruby(c)));
+        if (it.cimg) {   // 絵の選択肢：A・B・C・D と絵
+          const img = el("img", "it-cimg");
+          img.src = src(it.cimg[i]);
+          img.alt = c;
+          img.loading = "lazy";
+          lab.append(inp, el("span", "it-plab", esc(c)), img);
+        } else lab.append(inp, el("span", "", ruby(c)));
         list.append(lab);
       });
       box.append(list);
@@ -195,7 +272,7 @@
     label();
     b.addEventListener("click", () => {
       const a = audios[url];
-      if (!a || left() <= 0 || playing) return;
+      if (!a || left() <= 0 || playing || locked) return;
       draft.plays[url] = (draft.plays[url] || 0) + 1;
       saveDraft();
       playing = url;
@@ -231,6 +308,11 @@
     $("it-send").hidden = true;
     $("it-check").scrollIntoView({ block: "center" });
   });
+  // 答えの表示（絵の選択肢は A などの文字と小さい絵）
+  function choiceHtml(it, k) {
+    if (!k) return "";
+    return (it.cimg ? esc(it.choices[k - 1] || "") + " <img class=\"it-cimg-mini\" src=\"" + esc(src(it.cimg[k - 1] || "")) + "\" alt=\"\">" : k + ". " + ruby(it.choices[k - 1] || ""));
+  }
   $("it-cancel").addEventListener("click", () => {
     $("it-check").hidden = true;
     $("it-send").hidden = false;
@@ -241,6 +323,7 @@
 
   async function send() {
     const btn = $("it-send2");
+    if (btn.disabled) return;
     btn.disabled = true;
     $("it-send-msg").textContent = "";
     loading(true);
@@ -258,6 +341,7 @@
           : "送れませんでした。もう一度「このまま送る」を押してください / Gagal mengirim. Tekan lagi.";
         return;
       }
+      stopClock();
       showResult(r);
       clearDraft();
     } catch (e) {
@@ -281,6 +365,16 @@
     secs.replaceChildren();
     r.detail.forEach(d => secs.append(el("span", "it-sec-score", esc(d.sec) + " " + d.score + "/" + d.max)));
     $("it-receipt").textContent = "受付番号 / Nomor: " + r.receipt;
+    // 正解率と、目標（goal）より下のときの「もう一度」
+    const pct = r.max ? Math.round(r.total / r.max * 100) : 0;
+    $("it-pct").textContent = "正解率 / Persentase benar：" + pct + "%";
+    const goal = Number(r.goal || test.goal) || 0;
+    const again = $("it-again");
+    if (goal && r.max && r.total / r.max * 100 < goal) {
+      again.innerHTML = goal + "%を こえるまで もう一度 やりましょう<span class=\"id-text\">Ayo kerjakan lagi sampai nilainya lebih dari " + goal + "%.</span>";
+      again.hidden = false;
+    } else again.hidden = true;
+    $("it-retry").hidden = !student;
 
     const res = {};
     r.items.forEach(x => { res[x.n] = x; });
@@ -302,8 +396,8 @@
         if (it.ctx || it.img) { const d = el("details", "it-rv-more", "<summary>文章・絵を見る / Lihat teks</summary>"); mediaView(d, it); box.append(d); }
         box.append(el("p", "it-q", (x.ok ? "⭕ " : "❌ ") + "<b>" + it.n + ".</b> " + (it.audio ? "🔊 " : "") + ruby(it.text)));
         const me = draft.ans[it.n];
-        box.append(el("p", "it-rv-line", "あなた / Anda：" + (me ? me + ". " + ruby(it.choices[me - 1]) : "（なし / tidak dijawab）")));
-        if (!x.ok && x.a) box.append(el("p", "it-rv-line it-rv-correct", "正解 / Benar：" + x.a + ". " + ruby(it.choices[x.a - 1] || "")));
+        box.append(el("p", "it-rv-line", "あなた / Anda：" + (me ? choiceHtml(it, me) : "（なし / tidak dijawab）")));
+        if (!x.ok && x.a) box.append(el("p", "it-rv-line it-rv-correct", "正解 / Benar：" + choiceHtml(it, x.a)));
         if (x.exp || x.expId) box.append(el("p", "it-rv-note", two(x.exp, x.expId)));
         rv.append(box);
       });
@@ -311,6 +405,8 @@
     $("it-result").hidden = false;
     window.scrollTo(0, 0);
   }
+
+  $("it-retry").addEventListener("click", () => { location.reload(); });
 
   start();
 })();
