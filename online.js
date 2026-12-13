@@ -10,7 +10,7 @@
   const tid = (new URLSearchParams(location.search).get("t") || "").toLowerCase();
   let student = null;   // { id, name, cohort, key, until }
   let test = null;      // GAS からの問題
-  let draft = null;     // { aid, ans: { 問題番号: 選んだ番号(1〜) }, plays: { 音声URL: 回数 }, started, begun, deadline }
+  let draft = null;     // { aid, ans: { 問題番号: 選んだ番号(1〜。データの並びの番号) }, order: { 問題番号: [画面の並び] }, plays: { 音声URL: 回数 }, started, begun, deadline }
   const audios = {};    // 音声URL → Audio
   let playing = null;
   let locked = false;   // 時間切れ・送信中は答えを変えられない
@@ -38,6 +38,24 @@
   function loadDraft() { try { return JSON.parse(localStorage.getItem(draftKey())); } catch (e) { return null; } }
   function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
   function eachItem(fn) { test.sections.forEach(s => s.items.forEach(it => fn(it, s))); }
+  // （2026-12-14）選択肢の順番は、受けるたびにシャッフルする。並びは draft.order に覚える（ページを開きなおしても同じ並び）。
+  // 答え（draft.ans）と採点は、いつもデータの並びの番号（1〜）。画面の番号・A〜D は画面の並びでつける
+  function shuffled(n) {
+    const a = []; for (let i = 1; i <= n; i++) a.push(i);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function makeOrder() {
+    draft.order = draft.order || {};
+    eachItem(it => {
+      if (!it.n || !it.choices) return;
+      const o = draft.order[it.n];
+      const okOld = Array.isArray(o) && o.length === it.choices.length && o.slice().sort((x, y) => x - y).every((v, i) => v === i + 1);
+      if (!okOld) draft.order[it.n] = shuffled(it.choices.length);
+    });
+  }
+  function orderOf(it) { return (draft.order && draft.order[it.n]) || it.choices.map((c, i) => i + 1); }
+  const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
   // ---- はじめ ----
   async function start() {
@@ -90,6 +108,8 @@
     const old = loadDraft();
     draft = old && old.aid && old.ver === test.ver && !!old.timed === !!test.timed ? old
       : { aid: uuid(), ans: {}, plays: {}, started: Date.now(), ver: test.ver, timed: !!test.timed };
+    makeOrder();
+    saveDraft();
     preloadAudio();
     if (old && draft === old && (old.begun || Object.keys(old.ans || {}).length)) {   // 途中だったら、つづきから
       if (test.timed) await syncTimer();
@@ -230,25 +250,26 @@
     if (it.text) box.append(el("p", "it-q", (it.n ? "<b>" + it.n + ".</b> " : "") + two(it.text, it.textId)));
     if (it.choices) {
       const list = el("div", "it-choices" + (it.cimg ? " it-pics" : ""));
-      it.choices.forEach((c, i) => {
+      orderOf(it).forEach((k, p) => {   // k＝データの並びの番号（1〜）、p＝画面の並び（0〜）
+        const c = it.choices[k - 1];
         const lab = el("label", "it-choice" + (it.cimg ? " it-pic" : ""));
         const inp = document.createElement("input");
         inp.type = "radio";
         inp.name = "q" + it.n;
-        inp.value = String(i + 1);
-        inp.checked = draft.ans[it.n] === i + 1;
+        inp.value = String(k);
+        inp.checked = draft.ans[it.n] === k;
         inp.addEventListener("change", () => {
           if (locked) return;
-          draft.ans[it.n] = i + 1;
+          draft.ans[it.n] = k;
           box.classList.remove("it-missing");
           saveDraft();
         });
-        if (it.cimg) {   // 絵の選択肢：A・B・C・D と絵
+        if (it.cimg) {   // 絵の選択肢：画面の並びで A・B・C・D と絵
           const img = el("img", "it-cimg");
-          img.src = src(it.cimg[i]);
-          img.alt = c;
+          img.src = src(it.cimg[k - 1]);
+          img.alt = LETTERS[p] || "";
           img.loading = "lazy";
-          lab.append(inp, el("span", "it-plab", esc(c)), img);
+          lab.append(inp, el("span", "it-plab", esc(LETTERS[p] || "")), img);
         } else lab.append(inp, el("span", "", ruby(c)));
         list.append(lab);
       });
@@ -308,10 +329,11 @@
     $("it-send").hidden = true;
     $("it-check").scrollIntoView({ block: "center" });
   });
-  // 答えの表示（絵の選択肢は A などの文字と小さい絵）
+  // 答えの表示（k＝データの並びの番号。画面に出した並びの番号・A〜D で出す。絵の選択肢は A などの文字と小さい絵）
   function choiceHtml(it, k) {
     if (!k) return "";
-    return (it.cimg ? esc(it.choices[k - 1] || "") + " <img class=\"it-cimg-mini\" src=\"" + esc(src(it.cimg[k - 1] || "")) + "\" alt=\"\">" : k + ". " + ruby(it.choices[k - 1] || ""));
+    const p = orderOf(it).indexOf(k) + 1;
+    return (it.cimg ? esc(LETTERS[p - 1] || "") + " <img class=\"it-cimg-mini\" src=\"" + esc(src(it.cimg[k - 1] || "")) + "\" alt=\"\">" : p + ". " + ruby(it.choices[k - 1] || ""));
   }
   $("it-cancel").addEventListener("click", () => {
     $("it-check").hidden = true;
@@ -371,7 +393,7 @@
     const goal = Number(r.goal || test.goal) || 0;
     const again = $("it-again");
     if (goal && r.max && r.total / r.max * 100 < goal) {
-      again.innerHTML = goal + "%を こえるまで もう一度 やりましょう<span class=\"id-text\">Ayo kerjakan lagi sampai nilainya lebih dari " + goal + "%.</span>";
+      again.innerHTML = goal + "%を こえるまで もう一度 やりましょう。<span class=\"id-text\">Ayo coba lagi sampai lebih dari " + goal + "%.</span>";
       again.hidden = false;
     } else again.hidden = true;
     $("it-retry").hidden = !student;
