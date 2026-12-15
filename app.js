@@ -869,8 +869,9 @@
   // cls が空ならクラスの一覧だけ読み、最初のクラスを開く
   async function loadRoster(cls, note) {
     const t = loadTeacher();
-    const keep = ros ? { n: ros.n, mode: ros.mode, cls: ros.cls } : {};
-    ros = { cls: cls, data: null, n: 0, mode: keep.mode || "att", edits: {}, bad: {}, leave: false };
+    const keep = ros ? { n: ros.n, mode: ros.mode, cls: ros.cls, rview: ros.rview, rsort: ros.rsort } : {};
+    ros = { cls: cls, data: null, n: 0, mode: keep.mode || "att", edits: {}, bad: {}, leave: false,
+            rev: {}, rview: keep.rview || "q", rsort: keep.rsort || "bad" };
     $("tr-relogin").hidden = true;
     $("tr-body").hidden = true;
     trMsg(note || "");
@@ -929,9 +930,9 @@
     const c = trClass();
     if (!c) return;
     const n = ros.n, mode = ros.mode;
-    $("tr-info").textContent = c.times
-      ? "全" + c.times + "回。記号を押して「保存する」を押すと、スプレッドシート「12・13期 オンラインクラス名簿」の「記録」シートに入ります"
-      : "このクラスの授業日が「集計」シートにありません";
+    $("tr-info").textContent = !c.times ? "このクラスの授業日が「集計」シートにありません"
+      : mode === "rev" ? "その回の宿題（ポータルのテスト）の、1回目の結果です。先生だけが見られます"
+      : "全" + c.times + "回。記号を押して「保存する」を押すと、スプレッドシート「12・13期 オンラインクラス名簿」の「記録」シートに入ります";
     // 第何回
     const times = $("tr-times");
     times.replaceChildren();
@@ -946,6 +947,13 @@
     }
     $("tr-tab-att").setAttribute("aria-pressed", String(mode === "att"));
     $("tr-tab-hw").setAttribute("aria-pressed", String(mode === "hw"));
+    $("tr-tab-rev").setAttribute("aria-pressed", String(mode === "rev"));
+    // 「結果」タブは見るだけ（記号・保存ボタンは出さない）
+    $("tr-rev").hidden = mode !== "rev";
+    $("tr-list").hidden = mode === "rev";
+    $("tr-bar").hidden = mode === "rev";
+    $("tr-hint").hidden = mode === "rev";
+    if (mode === "rev") { $("tr-all").hidden = true; renderReview(); return; }
     $("tr-all").hidden = mode !== "att";
     $("tr-hint").textContent = mode === "att"
       ? "○ 出席／遅 遅刻／連 連絡ありの欠席／× 無断欠席／－ 対象外（参加前・休止・移動後）"
@@ -1007,6 +1015,239 @@
     $("tr-save").disabled = k === 0;
   }
 
+  // ---- 「結果」タブ：宿題（1回目）の問題ごとの結果・○×表・まだ出していない生徒（2026-12-15〜） ----
+  // ふりがな「{漢字|かんじ}」「漢字(かんじ)」を ruby にして parent に入れる（HTMLとしては読まない）
+  const RV_RUBY = /\{([^{}|]+)\|([^{}|]+)\}|([㐀-鿿々〆ヶ]+)[(（]([ぁ-ゟ゠-ヿー]+)[)）]/g;
+  function rubyInto(parent, s) {
+    String(s == null ? "" : s).split("\n").forEach((line, li) => {
+      if (li) parent.append(document.createElement("br"));
+      let last = 0, m;
+      RV_RUBY.lastIndex = 0;
+      while ((m = RV_RUBY.exec(line))) {
+        if (m.index > last) parent.append(line.slice(last, m.index));
+        const r = document.createElement("ruby");
+        r.append(m[1] || m[3]);
+        r.append(el("rt", "", m[2] || m[4]));
+        parent.append(r);
+        last = RV_RUBY.lastIndex;
+      }
+      if (last < line.length) parent.append(line.slice(last));
+    });
+    return parent;
+  }
+  // 問題データの画像・音声：https から始まらないときはポータルの中のファイル
+  function rvSrc(path) { return /^https?:\/\//.test(path) ? path : new URL(path, location.href).href; }
+  const RV_LETTERS = ["A", "B", "C", "D", "E", "F"];
+  function rvPct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+
+  async function renderReview() {
+    const body = $("rv-body");
+    const c = trClass();
+    $("rv-tab-q").setAttribute("aria-pressed", String(ros.rview === "q"));
+    $("rv-tab-t").setAttribute("aria-pressed", String(ros.rview === "t"));
+    $("rv-tab-n").setAttribute("aria-pressed", String(ros.rview === "n"));
+    const n = ros.n, cls = ros.cls;
+    let r = ros.rev[n];
+    if (!r) {
+      const t = loadTeacher();
+      if (!t || !t.key) { trNeedLogin("この機能を使うには、もう一度Googleでログインしてください / Silakan masuk lagi dengan Google"); return; }
+      body.replaceChildren(el("p", "empty", "よみこみ中… / Memuat…"));
+      $("tr-rev-head").textContent = "";
+      loading(true);
+      try {
+        r = await PortalData.getReview(t.key, cls, n);
+      } catch (e) {
+        r = { ok: false, reason: "net" };
+      } finally {
+        loading(false);
+      }
+      if (!ros || ros.cls !== cls || ros.n !== n || ros.mode !== "rev") return;   // 待っているあいだに画面を変えた
+      if (r && r.reason === "auth") { trNeedLogin("ログインの期限が切れたか、先生の登録が外れています。もう一度ログインしてください / Silakan masuk lagi"); return; }
+      if (r && r.ok) ros.rev[n] = r;
+    }
+    if (!r || !r.ok) {
+      const why = {
+        undecided: "このクラスは、どのテストを受けるかまだ決まっていないので、結果を出せません",
+        notest: "この回のテストはありません",
+        not_ready: "この回のテストの問題がまだ入っていません" + (r && r.tid ? "（" + r.tid + "）" : ""),
+        net: "つながりません。電波を確認して「最新の結果にする」を押してください / Gagal terhubung"
+      }[r && r.reason] || "よみこめませんでした / Gagal memuat";
+      $("tr-rev-head").textContent = "";
+      body.replaceChildren(el("p", "empty", why));
+      return;
+    }
+    // 上の説明：テスト名・提出の人数・平均
+    const target = r.students.filter(s => s.att !== "－" || s.done);
+    const done = r.students.filter(s => s.done);
+    const usable = done.filter(s => !s.old);
+    const sum = usable.reduce((a, s) => a + s.total, 0), max = usable.reduce((a, s) => a + s.max, 0);
+    const head = $("tr-rev-head");
+    head.replaceChildren();
+    head.append(el("b", "", r.title));
+    if (r.sub) { head.append(document.createElement("br")); rubyInto(head, r.sub); }
+    head.append(document.createElement("br"));
+    head.append("1回目の提出 " + done.length + " / " + target.length + " 人" +
+      (done.some(s => s.late) ? "（期限後 " + done.filter(s => s.late).length + " 人）" : "") +
+      (usable.length ? "　平均 " + rvPct(sum, max) + "%" : "") +
+      (r.deadline ? "　期限 " + r.deadline : ""));
+    if (done.some(s => s.old)) {
+      head.append(el("span", "rv-warn", "※ " + done.filter(s => s.old).length + " 人は、問題を直す前の版で受けたので、問題ごとの数・○×表に入れていません"));
+    }
+    body.replaceChildren();
+    if (ros.rview === "q") rvQuestions(body, r, usable);
+    else if (ros.rview === "t") rvTable(body, r, usable);
+    else rvNotDone(body, r);
+  }
+
+  // 問題ごと：正解率・選んだ選択肢の人数・まちがえた生徒
+  function rvQuestions(body, r, usable) {
+    if (!usable.length) { body.append(el("p", "empty", "まだ1回目を出した生徒がいません")); return; }
+    const sortBox = el("div", "rv-sort");
+    [["bad", "まちがいが多い順"], ["num", "問題の番号順"]].forEach(([k, label]) => {
+      const b = el("button", "rv-chip", label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(ros.rsort === k));
+      b.addEventListener("click", () => { ros.rsort = k; renderReview(); });
+      sortBox.append(b);
+    });
+    body.append(sortBox);
+    const qs = r.questions.map((q, qi) => {
+      const cnt = q.choices.map(() => []);   // 選択肢ごとの生徒
+      const none = [];
+      usable.forEach(s => { const v = s.me[qi]; if (v) cnt[v - 1].push(s); else none.push(s); });
+      return { q: q, cnt: cnt, none: none, ok: cnt[q.answer - 1].length };
+    });
+    if (ros.rsort === "bad") qs.sort((a, b) => a.ok - b.ok || a.q.n - b.q.n);
+    const list = el("div", "list");
+    qs.forEach(x => {
+      const q = x.q, total = usable.length, rate = rvPct(x.ok, total);
+      const card = el("div", "rv-q" + (rate < 50 ? " rv-q-low" : rate < 80 ? " rv-q-mid" : ""));
+      const top = el("div", "rv-q-top");
+      top.append(el("span", "rv-q-n", q.n + "番"));
+      top.append(el("span", "rv-q-sec", q.sec));
+      top.append(el("span", "rv-q-rate", "正解 " + rate + "%（" + x.ok + "/" + total + "人）"));
+      card.append(top);
+      if (q.ci >= 0 && r.ctxs[q.ci]) {
+        const det = el("details", "rv-ctx");
+        det.append(el("summary", "", "文章・資料を見る"));
+        det.append(rubyInto(el("div", "rv-ctx-text"), r.ctxs[q.ci]));
+        card.append(det);
+      }
+      if (q.text) card.append(rubyInto(el("p", "rv-q-text"), q.text));
+      if (q.img) { const im = el("img", "rv-img"); im.src = rvSrc(q.img); im.alt = ""; im.loading = "lazy"; card.append(im); }
+      if (q.audio) { const au = el("audio", "rv-audio"); au.controls = true; au.preload = "none"; au.src = rvSrc(q.audio); card.append(au); }
+      // 選択肢（正解に ✓。まちがいの選択肢には、選んだ生徒の名前）
+      const ch = el("div", "rv-choices");
+      q.choices.forEach((label, ci) => {
+        const ok = ci === q.answer - 1;
+        const who = x.cnt[ci];
+        const row = el("div", "rv-ch" + (ok ? " rv-ch-ok" : who.length ? " rv-ch-ng" : ""));
+        const line = el("div", "rv-ch-line");
+        const lab = el("span", "rv-ch-label");
+        lab.append(ok ? "✓ " : "");
+        if (q.cimg) {
+          lab.append(RV_LETTERS[ci] + " ");
+          const im = el("img", "rv-cimg"); im.src = rvSrc(q.cimg[ci]); im.alt = ""; im.loading = "lazy";
+          lab.append(im);
+        } else rubyInto(lab, label);
+        line.append(lab);
+        line.append(el("span", "rv-ch-count", who.length + "人"));
+        row.append(line);
+        const bar = el("div", "rv-bar");
+        const fill = el("div", "rv-bar-fill");
+        fill.style.width = rvPct(who.length, total) + "%";
+        bar.append(fill);
+        row.append(bar);
+        if (!ok && who.length) row.append(el("p", "rv-names", who.map(s => s.name).join("、")));
+        ch.append(row);
+      });
+      if (x.none.length) {
+        const row = el("div", "rv-ch rv-ch-ng");
+        const line = el("div", "rv-ch-line");
+        line.append(el("span", "rv-ch-label", "（答えなし）"));
+        line.append(el("span", "rv-ch-count", x.none.length + "人"));
+        row.append(line);
+        row.append(el("p", "rv-names", x.none.map(s => s.name).join("、")));
+        ch.append(row);
+      }
+      card.append(ch);
+      if (q.exp) {
+        const det = el("details", "rv-exp");
+        det.append(el("summary", "", "解説"));
+        det.append(rubyInto(el("div", ""), q.exp));
+        card.append(det);
+      }
+      list.append(card);
+    });
+    body.append(list);
+    if (r.credit) body.append(rubyInto(el("p", "rv-credit"), r.credit));
+  }
+
+  // ○×表：生徒（行）× 問題（列）。上の行に問題ごとの正解率
+  function rvTable(body, r, usable) {
+    if (!usable.length) { body.append(el("p", "empty", "まだ1回目を出した生徒がいません")); return; }
+    body.append(el("p", "ta-hint", "○ 正解／× まちがい／・ 答えなし。名前の横の「遅」は期限後に出した生徒。横にスクロールできます"));
+    const wrap = el("div", "rv-table-wrap");
+    const table = el("table", "rv-table");
+    const thead = el("thead");
+    const h1 = el("tr");
+    h1.append(el("th", "rv-name", "名前"));
+    r.questions.forEach(q => h1.append(el("th", "", String(q.n))));
+    h1.append(el("th", "rv-sum", "正解"));
+    thead.append(h1);
+    const h2 = el("tr", "rv-rate-row");
+    h2.append(el("th", "rv-name", "正解率"));
+    r.questions.forEach((q, qi) => {
+      const ok = usable.filter(s => s.me[qi] === q.answer).length;
+      const p = rvPct(ok, usable.length);
+      h2.append(el("th", p < 50 ? "rv-low" : p < 80 ? "rv-mid" : "", p + "%"));
+    });
+    h2.append(el("th", "rv-sum", ""));
+    thead.append(h2);
+    table.append(thead);
+    const tb = el("tbody");
+    usable.forEach(s => {
+      const tr = el("tr");
+      const name = el("th", "rv-name", s.name);
+      if (s.late) name.append(el("span", "rv-late", "遅"));
+      tr.append(name);
+      let ok = 0;
+      r.questions.forEach((q, qi) => {
+        const v = s.me[qi];
+        const hit = v === q.answer;
+        if (hit) ok++;
+        const td = el("td", hit ? "rv-o" : "rv-x", hit ? "○" : v ? "×" : "・");
+        if (!hit) td.title = v ? "選んだ答え：" + (q.cimg ? RV_LETTERS[v - 1] : q.choices[v - 1]) : "答えなし";
+        tr.append(td);
+      });
+      tr.append(el("td", "rv-sum", ok + "/" + r.questions.length));
+      tb.append(tr);
+    });
+    table.append(tb);
+    wrap.append(table);
+    body.append(wrap);
+  }
+
+  // まだ出していない生徒（出席が「－ 対象外」の生徒は入れない）
+  function rvNotDone(body, r) {
+    const not = r.students.filter(s => !s.done && s.att !== "－");
+    const out = r.students.filter(s => !s.done && s.att === "－").length;
+    if (!not.length) body.append(el("p", "empty", "全員が1回目を出しました"));
+    else {
+      body.append(el("p", "ta-hint", "まだ1回目を出していない生徒 " + not.length + " 人。かっこの中は、この回の出席です"));
+      const list = el("div", "list");
+      not.forEach(s => {
+        const row = el("div", "tr-row");
+        const who = el("div", "tr-who", s.name + (s.att ? "（" + s.att + "）" : ""));
+        who.append(el("span", "id-text", s.id + (s.state ? "　" + s.state : "")));
+        row.append(who);
+        list.append(row);
+      });
+      body.append(list);
+    }
+    if (out) body.append(el("p", "ta-hint", "このほか、この回が「－ 対象外」の生徒 " + out + " 人は入れていません"));
+  }
+
   $("t-roster").addEventListener("click", () => { ros = null; openRoster(); });
   $("tr-relogin").addEventListener("click", () => { forgetTeacher(); openTeacherLogin(); });
   $("tr-class").addEventListener("change", () => {
@@ -1020,6 +1261,11 @@
   });
   $("tr-tab-att").addEventListener("click", () => { ros.mode = "att"; renderRoster(); });
   $("tr-tab-hw").addEventListener("click", () => { ros.mode = "hw"; renderRoster(); });
+  $("tr-tab-rev").addEventListener("click", () => { ros.mode = "rev"; trMsg(""); renderRoster(); });
+  $("rv-tab-q").addEventListener("click", () => { ros.rview = "q"; renderReview(); });
+  $("rv-tab-t").addEventListener("click", () => { ros.rview = "t"; renderReview(); });
+  $("rv-tab-n").addEventListener("click", () => { ros.rview = "n"; renderReview(); });
+  $("rv-reload").addEventListener("click", () => { delete ros.rev[ros.n]; renderReview(); });
   $("tr-all").addEventListener("click", () => {
     (ros.data.students || []).forEach(s => {
       if (trValue(s, "att", ros.n) === "") ros.edits[s.id + "|att|" + ros.n] = { id: s.id, k: "att", n: ros.n, old: s.att[ros.n - 1], v: "○" };

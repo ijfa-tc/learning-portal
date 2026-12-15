@@ -413,3 +413,56 @@ ruby rt { font-size: 0.55em; }
 .attend th { font-size: 13px; color: var(--muted); font-weight: normal; border-top: none; }
 .attend .id-text { display: block; font-size: 12px; }
 .attend-legend { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+
+/* オンライン授業名簿の「結果」タブ（2026-12-15〜） */
+.tr-tabs { grid-template-columns: 1fr 1fr 1fr; }
+.rv-head { line-height: 1.6; margin: 0 0 10px; }
+.rv-warn { display: block; font-size: 13px; color: var(--error); margin-top: 4px; }
+.rv-tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.rv-tabs .tr-tab { font-size: 14px; }
+.rv-sort { display: flex; gap: 6px; margin-bottom: 10px; }
+.rv-chip { border: 2px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+.rv-chip[aria-pressed="true"] { background: var(--main); border-color: var(--main); color: var(--main-text); }
+.rv-q { background: var(--surface); border: 2px solid var(--line); border-left-width: 6px; border-radius: var(--radius); padding: 10px 12px; }
+.rv-q-low { border-left-color: var(--ng); }
+.rv-q-mid { border-left-color: var(--sign-bg); }
+.rv-q-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.rv-q-n { font-weight: bold; font-size: 17px; }
+.rv-q-sec { font-size: 13px; color: var(--muted); }
+.rv-q-rate { margin-left: auto; font-weight: bold; }
+.rv-q-low .rv-q-rate { color: var(--ng); }
+.rv-q-text { margin: 4px 0 8px; line-height: 1.9; overflow-wrap: anywhere; }
+.rv-img { display: block; max-width: 100%; max-height: 220px; height: auto; margin: 6px 0; border-radius: 8px; background: #fff; }
+.rv-audio { display: block; width: 100%; margin: 6px 0; }
+.rv-ctx, .rv-exp { margin: 6px 0; font-size: 14px; }
+.rv-ctx summary, .rv-exp summary { cursor: pointer; color: var(--main); }
+.rv-ctx-text { white-space: normal; line-height: 1.8; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+.rv-choices { display: grid; gap: 6px; }
+.rv-ch { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.rv-ch-ok { background: var(--ok-bg); border-color: var(--ok); }
+.rv-ch-ng { background: var(--ng-bg); }
+.rv-ch-line { display: flex; align-items: center; gap: 8px; }
+.rv-ch-label { flex: 1; line-height: 1.7; overflow-wrap: anywhere; }
+.rv-ch-ok .rv-ch-label { font-weight: bold; color: var(--ok); }
+.rv-ch-count { font-weight: bold; white-space: nowrap; }
+.rv-cimg { height: 56px; width: auto; vertical-align: middle; border-radius: 6px; background: #fff; }
+.rv-bar { height: 6px; background: var(--line); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.rv-bar-fill { height: 100%; background: var(--muted); }
+.rv-ch-ok .rv-bar-fill { background: var(--ok); }
+.rv-ch-ng .rv-bar-fill { background: var(--ng); }
+.rv-names { font-size: 13px; color: var(--ng); margin: 4px 0 0; overflow-wrap: anywhere; }
+.rv-credit { font-size: 12px; color: var(--muted); margin-top: 10px; }
+.rv-reload { width: 100%; margin-top: 12px; }
+.rv-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.rv-table { border-collapse: collapse; font-size: 14px; }
+.rv-table th, .rv-table td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; white-space: nowrap; }
+.rv-table .rv-name { position: sticky; left: 0; background: var(--surface); text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.rv-table thead th { background: var(--bg); }
+.rv-table thead .rv-name { background: var(--bg); }
+.rv-rate-row th { font-size: 12px; font-weight: normal; }
+.rv-table th.rv-low { color: var(--ng); font-weight: bold; }
+.rv-table th.rv-mid { color: var(--text); font-weight: bold; }
+.rv-o { color: var(--ok); }
+.rv-x { color: var(--ng); background: var(--ng-bg); font-weight: bold; }
+.rv-sum { font-weight: bold; }
+.rv-late { font-size: 11px; color: var(--ng); border: 1px solid var(--ng); border-radius: 4px; padding: 0 3px; margin-left: 4px; }

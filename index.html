@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>IJFA Learning Portal</title>
-  <link rel="stylesheet" href="style.css?v=20261211r">
+  <link rel="stylesheet" href="style.css?v=20261215a">
 </head>
 <body>
   <!-- サンプルデータで動いているときだけ表示 -->
@@ -141,11 +141,23 @@
         <div class="tr-tabs" role="group" aria-label="入れるもの">
           <button id="tr-tab-att" class="tr-tab" type="button">出席 <span class="id-text">Kehadiran</span></button>
           <button id="tr-tab-hw" class="tr-tab" type="button">宿題 <span class="id-text">PR</span></button>
+          <button id="tr-tab-rev" class="tr-tab" type="button">結果 <span class="id-text">Hasil PR</span></button>
         </div>
         <p id="tr-hint" class="ta-hint"></p>
         <button id="tr-all" class="btn tr-all" type="button">まだ入れていない人を全員「○ 出席」にする <span class="id-text">Tandai semua yang kosong: Hadir</span></button>
         <div id="tr-list" class="list"></div>
-        <div class="ta-bar">
+        <!-- 「結果」タブ：宿題（1回目）の問題ごとの結果・○×表・まだ出していない生徒（先生だけが見る） -->
+        <div id="tr-rev" hidden>
+          <p id="tr-rev-head" class="rv-head"></p>
+          <div class="rv-tabs" role="group" aria-label="見方">
+            <button id="rv-tab-q" class="tr-tab" type="button">問題ごと</button>
+            <button id="rv-tab-t" class="tr-tab" type="button">○×表</button>
+            <button id="rv-tab-n" class="tr-tab" type="button">まだ出していない</button>
+          </div>
+          <div id="rv-body"></div>
+          <button id="rv-reload" class="btn btn-quiet rv-reload" type="button">最新の結果にする <span class="id-text">Muat ulang</span></button>
+        </div>
+        <div id="tr-bar" class="ta-bar">
           <p id="tr-state" class="ta-state"></p>
           <div class="ta-actions">
             <button id="tr-undo" class="btn" type="button" hidden>元にもどす <span class="id-text">Batal</span></button>
@@ -269,7 +281,7 @@
 
   <!-- ?v= は、古い画面が残らないようにするための日付。js を直したら変える -->
   <script src="config.js"></script>
-  <script src="data.js?v=20261211r"></script>
-  <script src="app.js?v=20261211s"></script>
+  <script src="data.js?v=20261215a"></script>
+  <script src="app.js?v=20261215a"></script>
 </body>
 </html>

@@ -56,6 +56,8 @@
  *   POST action=trsave  k=先生キー cls=クラス名 changes=[{id,k:"att"|"hw",n,old,v}]
  *                                → 「12・13期 オンラインクラス名簿」の「記録」シートに出席・宿題を書く。読みこんだあとに変わっていたセルは書かない
  *   POST action=sattend k=生徒キー → 生徒のホーム用：自分のオンライン授業の出席・宿題（点数は返さない）
+ *   POST action=treview k=先生キー cls=クラス名 n=第何回
+ *                                → 先生の「オンライン授業名簿」の「結果」タブ用：そのクラスの1回目の解答と問題・正解（2026-12-15〜）。シートは変えない
  *   ※ 先生キー：先生がGoogleでログインしたときに1つ作る合鍵（1年有効）。スクリプト プロパティに「印（ハッシュ）」だけ保存。
  *     使うたびに「先生」シートで、いまも有効な先生か確かめる（シートで有効を外せば、すぐ使えなくなる）
  *
@@ -150,7 +152,7 @@ function doPost(e) {
                 slogin: studentLogin_, scheck: studentCheck_, spw: studentPassword_, slogout: studentLogout_,
                 tpwlook: teacherPwLook_, tpwreset: teacherPwReset_, isubmit: irodoriSubmit_, itest: irodoriTestApi_,
                 msubmit: minnaSubmit_, jsubmit: jftSubmit_, otest: onlineTestApi_, ostart: onlineStart_, osubmit: onlineSubmit_,
-                troster: rosterView_, trsave: rosterSave_, sattend: studentAttend_ }[p.action];
+                troster: rosterView_, trsave: rosterSave_, sattend: studentAttend_, treview: reviewView_ }[p.action];
   if (api) {
     let out;
     try { out = api(p); }
@@ -1368,6 +1370,109 @@ function testRoster() {
   const other = rows.filter(r => !rosterClass_(r.cls));
   if (other.length) console.log('⚠ クラス名が6クラスのどれでもない行：' + other.map(r => r.r + '行目 ' + r.cls).join('、'));
   rosterSync_(true);
+}
+
+// ---- 先生の「宿題の結果」（オンライン授業名簿の「結果」タブ）2026-12-15〜 ----
+// POST action=treview k=先生キー cls=クラス名 n=クラスの第何回
+//   → そのクラスの生徒の「1回目」の解答と、問題（問題文・選択肢・正解・解説）。先生だけ。シートは変えない
+//   返り値 { ok, tid, title, sub, ver, deadline, credit, ctxs: [文章], questions: [{ n, sec, text, ci, img, audio, choices, cimg, answer, exp }],
+//            students: [{ id, name, state, att, done, late, at, total, max, old, me: [選んだ番号（データの並び。0＝答えなし）] }] }
+//   ・何回目かは受験ログの「何回目」で決める（いちばん小さい行＝1回目）
+//   ・問題を直したあと（版がちがう）の受験は、番号が今の問題と合わないので old: true にして me を返さない
+function reviewView_(p) {
+  const t = teacherFromKey_(p.k);
+  if (!t) return { ok: false, reason: 'auth' };
+  const cls = str_(p.cls);
+  const cfg = rosterClass_(cls);
+  if (!cfg) return { ok: false, reason: 'class' };
+  const n = Number(p.n);
+  if (!(n >= 1 && n <= ROSTER_TIMES && n === Math.floor(n))) return { ok: false, reason: 'data' };
+  if (cfg.shift === null) return { ok: false, reason: 'undecided' };   // どのテストを受けるか、まだ決まっていない
+  const tno = n + cfg.shift;
+  if (tno > ONLINE_TIMES) return { ok: false, reason: 'notest' };
+  const tid = cfg.course + '-' + ('0' + tno).slice(-2);
+  const meta = onlineMeta_(tid);
+  const d = onlineData_(tid);
+  if (!meta || !d || d.broken) return { ok: false, reason: 'not_ready', tid: tid };
+
+  // 問題（読解の文章は ctxs にまとめて、問題には番号 ci だけつける）
+  const ctxs = [], questions = [];
+  d.sections.forEach(sec => {
+    let ci = -1;   // 文章だけの item のあとの問題に、その文章をつける（セクションが変わったら消す）
+    sec.items.forEach(it => {
+      if (!it.n) {
+        if (it.ctx) { ctxs.push(it.ctx); ci = ctxs.length - 1; }
+        return;
+      }
+      let qi = ci;
+      if (it.ctx) { ctxs.push(it.ctx); qi = ctxs.length - 1; }
+      questions.push({ n: it.n, sec: sec.name || '問題', text: it.text, ci: qi, img: it.img, audio: it.audio,
+                       choices: it.choices, cimg: it.cimg || null, answer: it.answer, exp: it.exp });
+    });
+  });
+
+  // 名簿（このクラスの生徒）と宿題の期限
+  const book = rosterBook_();
+  const pl = rosterPlan_(book)[cls];
+  const dl = pl ? rosterDeadline_(pl, n) : null;
+  const members = rosterRead_(book).rows.filter(r => r.cls === cls);
+  const ids = {};
+  members.forEach(r => { ids[r.id] = true; });
+
+  // 受験ログ：このテストの、生徒ごとの1回目の行
+  // 列：0 受験日時 / 1 生徒ID / 5 フォームID / 6 問題の版 / 7 合計 / 8 満点 / 10 何回目 / 14 解答
+  const first = {};
+  const log = SpreadsheetApp.getActive().getSheetByName(ITEST_LOG);
+  if (log && log.getLastRow() > 1) {
+    log.getRange(2, 1, log.getLastRow() - 1, 15).getValues().forEach(r => {
+      if (str_(r[5]) !== 'online-' + tid) return;
+      const id = str_(r[1]).toUpperCase();
+      if (!ids[id]) return;
+      const no = Number(r[10]) || 999;
+      const when = isDate_(r[0]) ? r[0].getTime() : 0;
+      const prev = first[id];
+      if (!prev || no < prev.no || (no === prev.no && when < prev.when)) first[id] = { no: no, when: when, r: r };
+    });
+  }
+
+  const students = members.map(m => {
+    const s = { id: m.id, name: m.name, state: m.state, att: m.att[n - 1] || '', done: false };
+    const f = first[m.id];
+    if (!f) return s;
+    const r = f.r;
+    s.done = true;
+    s.total = Number(r[7]) || 0;
+    s.max = Number(r[8]) || 0;
+    s.at = f.when ? Utilities.formatDate(new Date(f.when), 'Asia/Jakarta', 'M/d HH:mm') : '';
+    s.late = !!(dl && f.when && f.when >= dl.getTime());
+    s.old = str_(r[6]) !== d.ver;
+    if (!s.old) {
+      let ans = {};
+      try { ans = JSON.parse(str_(r[14]) || '{}') || {}; } catch (e) {}
+      s.me = questions.map(q => { const v = Number(ans[q.n]) || 0; return v >= 1 && v <= q.choices.length ? v : 0; });
+    }
+    return s;
+  });
+  console.log('宿題の結果: ' + t.email + ' ' + cls + ' 第' + n + '回（' + tid + '） 提出 ' + students.filter(s => s.done).length + '/' + students.length);
+  return { ok: true, cls: cls, n: n, tid: tid, title: meta.nameJa, sub: d.title, ver: d.ver, credit: d.credit,
+           deadline: dl ? Utilities.formatDate(new Date(dl.getTime() - 60000), 'Asia/Jakarta', 'M/d HH:mm') : '',
+           ctxs: ctxs, questions: questions, students: students };
+}
+// 動作確認用（シートは変えない）：各クラスの第1回の「結果」タブに出る数を出す。先生キーなしで中を呼ぶ
+function testReview() {
+  const save = teacherFromKey_;
+  teacherFromKey_ = function () { return { name: 'テスト', email: 'test' }; };
+  try {
+    ROSTER_CLASSES.forEach(c => {
+      const r = reviewView_({ k: 'x', cls: c.name, n: 1 });
+      if (!r.ok) { console.log(c.name + ' 第1回：' + r.reason + (r.tid ? '（' + r.tid + '）' : '')); return; }
+      const done = r.students.filter(s => s.done);
+      console.log(c.name + ' 第1回（' + r.tid + '）：問題 ' + r.questions.length + '問・提出 ' + done.length + '/' + r.students.length +
+                  '人（期限後 ' + done.filter(s => s.late).length + '・古い版 ' + done.filter(s => s.old).length + '）　期限 ' + r.deadline);
+    });
+  } finally {
+    teacherFromKey_ = save;
+  }
 }
 
 // =====================================================================

@@ -134,11 +134,16 @@ window.PortalData = (function () {
     if (useSample) return { ok: false, reason: "sample" };
     return post({ action: "trsave", k: key, cls: cls, changes: JSON.stringify(changes) });
   }
+  // 先生の「オンライン授業名簿」の「結果」タブ：そのクラスの第n回の宿題（1回目）の解答と問題・正解（2026-12-15〜）
+  async function getReview(key, cls, n) {
+    if (useSample) return { ok: false, reason: "sample" };
+    return post({ action: "treview", k: key, cls: cls, n: String(n) });
+  }
   // 生徒のホーム：自分のオンライン授業の出席・宿題。返り値 { ok, classes: [{ cls, items: [{ n, date, att, hw }] }] }
   async function getAttend(key) {
     if (useSample) return { ok: true, classes: [] };
     return post({ action: "sattend", k: key });
   }
 
-  return { getRoster, saveRoster, getAttend, pwLook, pwReset, studentLogin, studentCheck, changePassword, studentLogout, getPortal, teacherSession, getCohorts, sendFeedback, getAssign, saveAssign, teacherLogout, useSample };
+  return { getRoster, saveRoster, getReview, getAttend, pwLook, pwReset, studentLogin, studentCheck, changePassword, studentLogout, getPortal, teacherSession, getCohorts, sendFeedback, getAssign, saveAssign, teacherLogout, useSample };
 })();
